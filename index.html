@@ -78,5 +78,21 @@ clearBtn.addEventListener('click',clearPreviews);
 document.getElementById('year').textContent=new Date().getFullYear();
 window.addEventListener('beforeunload',()=>objectUrls.forEach(url=>URL.revokeObjectURL(url)));
 </script>
+
+<script>
+const SUPABASE_URL = 'https://rkqejbbsfyxgfxoqgiey.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_c8L-Ib_Z1f69AzlFY9IIYg_sI95RmaG';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+window.supabaseClient = supabaseClient;
+
+console.log('Afro Rooster Studio connected to Supabase!');
+</script>
+
 </body>
 </html>
