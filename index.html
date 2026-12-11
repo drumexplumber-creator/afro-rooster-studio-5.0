@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080808">
+<meta name="description" content="Afro Rooster Studio 5.0 — video creation, animation, visual storytelling and business advertising.">
+<title>Afro Rooster Studio 5.0 | Create. Crow Loud. Go Viral.</title>
+<style>
+:root{--bg:#070707;--panel:#121212;--panel2:#191919;--red:#f21b25;--gold:#f4b51c;--white:#fafafa;--muted:#aaa;--line:#303030;--green:#17a34a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,Helvetica,sans-serif;line-height:1.55}a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{width:min(1160px,92%);margin:auto}
+header{position:sticky;top:0;z-index:20;background:rgba(5,5,5,.96);backdrop-filter:blur(14px);border-bottom:1px solid #292929}.nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.06em}.brand img{width:48px;height:48px;object-fit:contain}.brand span{font-size:14px;line-height:1.15}.brand b{color:var(--red)}.brand em{font-style:normal;color:var(--gold)}nav{display:flex;align-items:center;gap:23px;color:#ddd;font-size:14px}nav a:hover{color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;padding:12px 18px;background:var(--red);color:#fff;font-weight:800;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}.btn.gold{background:var(--gold);color:#111}.btn.ghost{background:transparent;border:1px solid #555}.btn:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hero{padding:72px 0 58px;background:radial-gradient(ellipse at 15% 15%,rgba(242,27,37,.22),transparent 45%),radial-gradient(ellipse at 85% 75%,rgba(244,181,28,.09),transparent 38%);border-bottom:1px solid #211515}.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:34px}.eyebrow{color:var(--gold);font-size:12px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.05em;margin:17px 0}h1 .red{color:var(--red)}h1 .gold{color:var(--gold)}.lead{color:#c4c4c4;max-width:620px;font-size:18px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:27px}.logo-stage{min-height:350px;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(145deg,#171717,#080808);border:1px solid #292929;border-radius:24px}.logo-stage:before{content:"";position:absolute;width:270px;height:270px;border-radius:50%;background:rgba(242,27,37,.13);filter:blur(65px)}.logo-stage img{position:relative;width:min(78%,330px);height:330px;object-fit:contain}
+section{padding:66px 0}.section-head{max-width:720px;margin-bottom:28px}.section-head h2{font-size:clamp(29px,4vw,43px);line-height:1.08;margin:8px 0}.section-head p{color:var(--muted);margin:0}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.service,.panel,.upload-box,.work-card{background:linear-gradient(145deg,#171717,#101010);border:1px solid var(--line);border-radius:16px;padding:22px}.service{transition:.2s}.service:hover,.work-card:hover{border-color:#754044;transform:translateY(-3px)}.service .num{color:var(--gold);font-weight:900;font-size:12px;letter-spacing:.1em}.service h3{margin:9px 0 5px}.service p{margin:0;color:var(--muted);font-size:14px}
+.upload-section{background:linear-gradient(180deg,#101010,#080808);border-block:1px solid #302020}.upload-layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:20px;align-items:start}.upload-box{border:1px dashed #777;text-align:center;padding:28px 20px}.upload-icon{font-size:37px;color:var(--gold)}.upload-box h3{margin:8px 0}.upload-box p{color:var(--muted);font-size:14px}.upload-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.file-label{display:inline-flex}.notice{font-size:12px;color:#e4d5aa;background:#241e10;border:1px solid #59471b;border-radius:9px;padding:12px;margin-top:17px;text-align:left}.preview-area{min-height:220px;background:#090909;border:1px solid var(--line);border-radius:12px;padding:14px}.preview-empty{min-height:190px;display:grid;place-items:center;text-align:center;color:#777}.preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}.preview-item{background:#171717;border:1px solid #333;border-radius:10px;overflow:hidden;min-width:0}.preview-item img,.preview-item video{width:100%;height:120px;object-fit:cover;display:block;background:#000}.file-name{padding:7px;font-size:11px;color:#ddd;overflow-wrap:anywhere}.preview-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.status{font-size:13px;color:var(--gold);margin-top:12px;min-height:20px}.work-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.work-card{padding:0;overflow:hidden;transition:.2s}.work-visual{height:145px;display:grid;place-items:center;background:linear-gradient(135deg,#390b10,#171717);font-size:42px;color:var(--gold)}.work-card .work-copy{padding:17px}.work-card p{color:var(--muted);font-size:13px;margin:5px 0 0}.cta{background:linear-gradient(110deg,#a70e18,#27090b);border:1px solid #5b171b;border-radius:18px;padding:34px;display:flex;align-items:center;justify-content:space-between;gap:22px}.cta h2{margin:0;font-size:clamp(25px,4vw,38px)}.cta p{margin:6px 0 0;color:#f0dede}footer{border-top:1px solid var(--line);padding:28px 0;color:#888;font-size:13px}.foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@media(max-width:760px){.nav{min-height:68px}.brand img{width:42px;height:42px}.brand span{font-size:12px}nav{gap:12px;font-size:12px}.hero-grid,.upload-layout{grid-template-columns:1fr}.logo-stage{min-height:270px}.logo-stage img{height:255px}.grid3,.work-grid{grid-template-columns:1fr}section{padding:50px 0}.hero{padding-top:48px}.cta{align-items:flex-start;flex-direction:column}}
+@media(max-width:430px){nav a:not(.nav-cta){display:none}.hero-actions .btn{width:100%}.upload-controls .btn{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="#home" aria-label="Afro Rooster Studio home"><img src="assets/afro-rooster-mark.png" alt="Original Afro Rooster logo"><span>AFRO <b>ROOSTER</b><br>STUDIO <em>5.0</em></span></a>
+  <nav aria-label="Main navigation"><a href="#services">Services</a><a href="#upload">Upload</a><a href="#work">Our work</a><a class="btn nav-cta" href="#upload">Start creating</a></nav>
+</div></header>
+<main>
+<section class="hero" id="home"><div class="wrap hero-grid"><div>
+  <div class="eyebrow">Creative studio • Version 5.0</div><h1>CREATE.<br><span class="red">CROW LOUD.</span><br><span class="gold">GO VIRAL.</span></h1>
+  <p class="lead">A creative home for video production, animation, visual storytelling and business advertising. Bring your idea, picture or video brief — let’s make it stand out.</p>
+  <div class="hero-actions"><a class="btn" href="#upload">＋ Upload your media</a><a class="btn ghost" href="#services">Explore services</a></div>
+</div><div class="logo-stage"><img src="assets/afro-rooster-mark.png" alt="Afro Rooster original rooster emblem"></div></div></section>
+<section id="services"><div class="wrap"><div class="section-head"><div class="eyebrow">What we create</div><h2>Ideas turned into attention.</h2><p>One studio for brands, creators and businesses that want clear, memorable visual content.</p></div>
+<div class="grid3"><article class="service"><div class="num">01 / VIDEO</div><h3>Video production</h3><p>Promotional videos, social clips, explainers and short-form content for digital platforms.</p></article><article class="service"><div class="num">02 / ANIMATION</div><h3>Animation & storytelling</h3><p>Animated concepts, character stories, motion graphics and visual explainers.</p></article><article class="service"><div class="num">03 / BUSINESS</div><h3>Business advertising</h3><p>Creative adverts, product showcases and branded campaigns that communicate your value.</p></article></div></div></section>
+<section class="upload-section" id="upload"><div class="wrap"><div class="section-head"><div class="eyebrow">Creator workspace</div><h2>Bring your pictures and videos.</h2><p>Select media from your phone, preview it, and prepare your creative brief.</p></div>
+<div class="upload-layout"><div class="upload-box"><div class="upload-icon">＋</div><h3>Add photos or videos</h3><p>Choose files from your phone, take a photo, or record a short video.</p>
+  <input class="file-input" id="mediaInput" type="file" accept="image/*,video/*" multiple>
+  <input class="file-input" id="cameraPhoto" type="file" accept="image/*" capture="environment">
+  <input class="file-input" id="cameraVideo" type="file" accept="video/*" capture="environment">
+  <div class="upload-controls"><label class="btn file-label" for="mediaInput">▧ Choose pictures/videos</label><label class="btn gold file-label" for="cameraPhoto">◎ Take photo</label><label class="btn ghost file-label" for="cameraVideo">▶ Record video</label></div>
+  <div class="notice"><strong>Preview mode:</strong> your selected files are previewed in this browser on your device. They are not uploaded to a server or permanently stored online yet. Online visitor uploads need a secure storage service and backend connection.</div>
+</div><div class="panel"><h3 style="margin-top:0">Your selected media</h3><div class="preview-area" id="previewArea"><div class="preview-empty">Your photo and video previews will appear here.</div></div><div class="preview-actions"><button class="btn gold" id="clearBtn" type="button">Clear selection</button></div><div class="status" id="status" aria-live="polite"></div></div></div></div></section>
+<section id="work"><div class="wrap"><div class="section-head"><div class="eyebrow">Studio capabilities</div><h2>Built for modern content.</h2><p>Plan, create and prepare content for the channels where your audience spends time.</p></div>
+<div class="work-grid"><article class="work-card"><div class="work-visual">▶</div><div class="work-copy"><strong>Short-form video</strong><p>Vertical content for Reels, Shorts and TikTok.</p></div></article><article class="work-card"><div class="work-visual">✦</div><div class="work-copy"><strong>Brand visuals</strong><p>Creative assets for products, services and campaigns.</p></div></article><article class="work-card"><div class="work-visual">▣</div><div class="work-copy"><strong>Photo & video projects</strong><p>Bring your source media and build a creative brief.</p></div></article></div></div></section>
+<section><div class="wrap cta"><div><h2>Have an idea? Let’s make it visible.</h2><p>Afro Rooster Studio 5.0 — Create • Crow Loud • Go Viral.</p></div><a class="btn gold" href="#upload">Start with your media</a></div></section>
+</main>
+<footer><div class="wrap foot"><span>© <span id="year"></span> Afro Rooster Studio 5.0</span><span>CREATE • CROW LOUD • GO VIRAL</span></div></footer>
+<script>
+const input=document.getElementById('mediaInput');
+const photoInput=document.getElementById('cameraPhoto');
+const videoInput=document.getElementById('cameraVideo');
+const area=document.getElementById('previewArea');
+const status=document.getElementById('status');
+const clearBtn=document.getElementById('clearBtn');
+let objectUrls=[];
+function showFiles(fileList){
+  const files=Array.from(fileList||[]).filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/'));
+  if(!files.length){status.textContent='No supported media selected.';return;}
+  objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];
+  area.innerHTML='<div class="preview-grid" id="previewGrid"></div>';
+  const grid=document.getElementById('previewGrid');
+  files.forEach(file=>{
+    const url=URL.createObjectURL(file);objectUrls.push(url);
+    const item=document.createElement('div');item.className='preview-item';
+    let media;
+    if(file.type.startsWith('image/')){media=document.createElement('img');media.alt=file.name;media.src=url;}
+    else{media=document.createElement('video');media.src=url;media.controls=true;media.preload='metadata';}
+    const name=document.createElement('div');name.className='file-name';name.textContent=file.name;
+    item.append(media,name);grid.append(item);
+  });
+  status.textContent=files.length+' media file(s) ready for preview on this device.';
+}
+input.addEventListener('change',()=>showFiles(input.files));
+photoInput.addEventListener('change',()=>showFiles(photoInput.files));
+videoInput.addEventListener('change',()=>showFiles(videoInput.files));
+function clearPreviews(){objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];input.value='';photoInput.value='';videoInput.value='';area.innerHTML='<div class="preview-empty">Your photo and video previews will appear here.</div>';status.textContent='Selection cleared.';}
+clearBtn.addEventListener('click',clearPreviews);
+document.getElementById('year').textContent=new Date().getFullYear();
+window.addEventListener('beforeunload',()=>objectUrls.forEach(url=>URL.revokeObjectURL(url)));
+</script>
+</body>
+</html>
