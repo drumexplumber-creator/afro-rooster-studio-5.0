@@ -79,41 +79,20 @@
   </div>
 </section>
 <section class="page" id="page-projects">
-  <div class="eyebrow">YOUR WORKSPACE</div><h1 style="margin:5px 0 4px">My Creative Projects</h1><p class="sub">Your saved creative briefs sync to your private Supabase account when you sign in.</p>
+  <div class="eyebrow">YOUR WORKSPACE</div><h1 style="margin:5px 0 4px">My Creative Projects</h1><p class="sub">Your creative briefs are saved in this browser on this device.</p>
   <div class="row" style="margin:16px 0"><input class="text-input grow" id="projectSearch" placeholder="⌕ Search projects..."><button class="primary" id="newProject">＋ New</button></div>
   <div class="projects" id="allProjects"></div>
 </section>
 <section class="page" id="page-settings">
   <div class="eyebrow">STUDIO PREFERENCES</div><h1 style="margin:5px 0 4px">Settings</h1><p class="sub">Basic preferences for this browser-based studio.</p>
-  <div class="panel" style="margin-bottom:14px">
-    <h3>Supabase account</h3><p class="sub">Create an account or sign in to sync your private projects across devices.</p>
-    <div id="authSignedOut">
-      <label class="field-label" for="authEmail">Email address</label><input class="text-input" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
-      <label class="field-label" for="authPassword">Password</label><input class="text-input" id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters">
-      <div class="button-row"><button class="primary" id="signInBtn">Sign in</button><button class="secondary" id="signUpBtn">Create account</button></div>
-    </div>
-    <div id="authSignedIn" class="hide"><p id="authUserEmail" style="font-size:13px;color:#ddd"></p><button class="secondary" id="signOutBtn">Sign out</button></div>
-    <p id="authStatus" class="notice">Connecting to Supabase…</p>
-  </div>
-  <div class="panel"><h3>Brand identity</h3><p class="sub">AFRO ROOSTER STUDIO 5.0 · Create. Crow Loud. Go Viral.</p><p style="font-size:13px;color:#bbb">Your original AFRO ROOSTER CREATIVE artwork is embedded in the studio branding and has been preserved unchanged.</p><h3 style="margin-top:20px">Your project data</h3><p class="sub">When signed in, your projects are saved to your private Supabase account. Signed-out drafts remain on this device.</p><div class="button-row"><button class="primary" id="exportMaster">Export complete studio backup</button><button class="secondary" id="importMasterBtn">Restore complete studio backup</button><input id="importMasterFile" type="file" accept="application/json,.json" hidden></div><div class="button-row"><button class="secondary" id="exportAll">Export dashboard projects only</button><button class="secondary" id="importProjectsBtn">Restore dashboard projects</button><input id="importProjectsFile" type="file" accept="application/json,.json" hidden><button class="secondary" id="clearProjects">Clear saved projects</button></div><p class="notice">Complete backups include dashboard projects, storyboard scenes and character profiles with reference images. Files stay on your device. Restore merges by record ID and keeps existing records. Keep a copy somewhere safe.</p></div>
+  <div class="panel"><h3>Brand identity</h3><p class="sub">AFRO ROOSTER STUDIO 5.0 · Create. Crow Loud. Go Viral.</p><p style="font-size:13px;color:#bbb">Your original AFRO ROOSTER CREATIVE artwork is embedded in the studio branding and has been preserved unchanged.</p><h3 style="margin-top:20px">Your project data</h3><p class="sub">Projects, storyboards and character profiles are stored locally in this browser. Export a complete backup regularly to protect your work or move it to another device.</p><div class="button-row"><button class="primary" id="exportMaster">Export complete studio backup</button><button class="secondary" id="importMasterBtn">Restore complete studio backup</button><input id="importMasterFile" type="file" accept="application/json,.json" hidden></div><div class="button-row"><button class="secondary" id="exportAll">Export dashboard projects only</button><button class="secondary" id="importProjectsBtn">Restore dashboard projects</button><input id="importProjectsFile" type="file" accept="application/json,.json" hidden><button class="secondary" id="clearProjects">Clear saved projects</button></div><p class="notice">Complete backups include dashboard projects, storyboard scenes and character profiles with reference images. Files stay on your device. Restore merges by record ID and keeps existing records. Keep a copy somewhere safe.</p></div>
 </section>
 </main>
 </div>
 <nav class="mobile-nav"><button class="active" data-page="home"><span>⌂</span>Home</button><button data-page="create"><span>✦</span>Create</button><a href="storyboard.html" style="color:#eab642;text-decoration:none;display:grid;justify-items:center;font-size:10px"><span style="font-size:19px">▤</span>Storyboard</a><a href="characters.html" style="color:#eab642;text-decoration:none;display:grid;justify-items:center;font-size:10px"><span style="font-size:19px">♟</span>Characters</a><button data-page="projects"><span>▣</span>Projects</button><button data-page="settings"><span>⚙</span>Settings</button></nav>
 <div class="toast" id="toast"></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL="https://rkqejbbsfyxgfxoqgiey.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_c8L-Ib_Z1f69AzlFY9IIYg_sI95RmaG";
-let supabaseClient=null;
-try{
- if(window.supabase&&typeof window.supabase.createClient==="function"){
-  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  window.supabaseClient=supabaseClient;
- }
-}catch(error){console.warn("Cloud sync is unavailable; continuing with local storage.",error)}
-let currentUser=null;
 const tools=[
  {id:"video",name:"Video Creation",icon:"▶",desc:"Plan videos and scenes"},
  {id:"animation",name:"AI Animation",icon:"◈",desc:"Plan animated sequences"},
@@ -130,56 +109,7 @@ function loadProjects(){try{return JSON.parse(localStorage.getItem("ars50_projec
 function saveProjects(){
  try{localStorage.setItem("ars50_projects",JSON.stringify(projects));}
  catch(e){toast("Device storage is full. Export a backup and remove large items.");return false;}
- if(currentUser) void syncProjectsToCloud();
  return true;
-}
-let pendingMediaProjectId=null;
-async function syncProjectsToCloud(){
- if(!currentUser)return;
- try{
-  for(const p of projects){
-   const existingPaths=Array.isArray(p.media_paths)?p.media_paths:(p.media_path?[p.media_path]:[]);
-   const payload={user_id:currentUser.id,title:p.name,tool:p.tool,prompt:p.prompt||"",idea:p.prompt||"",output:p.brief||"",platform:p.format||"Not specified",status:"draft",media_paths:existingPaths};
-   if(p.cloud_id)payload.id=p.cloud_id;
-   const {data,error}=await supabaseClient.from("studio_projects").upsert(payload,{onConflict:"id"}).select("id").single();
-   if(error)throw error;
-   p.cloud_id=data.id;
-   if(selectedFile&&pendingMediaProjectId===p.id){
-    const safeName=selectedFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"reference-media";
-    const storagePath=`${currentUser.id}/${data.id}/${crypto.randomUUID()}-${safeName}`;
-    const {error:uploadError}=await supabaseClient.storage.from("studio-media").upload(storagePath,selectedFile,{upsert:false,contentType:selectedFile.type||"application/octet-stream"});
-    if(uploadError)throw uploadError;
-    const mediaPaths=[...existingPaths,storagePath];
-    const {error:updateError}=await supabaseClient.from("studio_projects").update({media_paths:mediaPaths}).eq("id",data.id);
-    if(updateError)throw updateError;
-    p.media_paths=mediaPaths;p.media_path=mediaPaths[0]||null;pendingMediaProjectId=null;selectedFile=null;
-   }
-  }
-  localStorage.setItem("ars50_projects",JSON.stringify(projects));
-  setAuthStatus("Signed in. Your private projects are synced.");
- }catch(err){console.error("Supabase project sync:",err);setAuthStatus("Cloud save failed: "+(err.message||"Check the studio_projects table, storage bucket and security policies."));}
-}
-async function loadCloudProjects(){
- if(!currentUser)return;
- setAuthStatus("Loading your private projects…");
- const {data,error}=await supabaseClient.from("studio_projects").select("id,title,tool,prompt,platform,idea,output,media_paths,status,created_at").order("created_at",{ascending:false});
- if(error){setAuthStatus("Could not load projects: "+error.message);return}
- const localProjects=projects.slice();
- const cloudProjects=(data||[]).map(r=>({id:r.id,cloud_id:r.id,name:r.title,tool:r.tool,toolId:(tools.find(t=>t.name===r.tool)||{}).id||"video",prompt:r.prompt||r.idea||"",format:r.platform||"Not specified",media_paths:Array.isArray(r.media_paths)?r.media_paths:[],media_path:Array.isArray(r.media_paths)?(r.media_paths[0]||null):null,created:r.created_at?new Date(r.created_at).toLocaleString():"",brief:r.output||`AFRO ROOSTER STUDIO 5.0 — PRODUCTION BRIEF\n\nProject: ${r.title}\nTool: ${r.tool}\n\nCREATIVE DIRECTION\n${r.prompt||r.idea||""}`}));
- const cloudIds=new Set(cloudProjects.map(p=>String(p.cloud_id)));
- const localOnly=localProjects.filter(p=>!p.cloud_id||!cloudIds.has(String(p.cloud_id)));
- projects=[...cloudProjects,...localOnly];
- localStorage.setItem("ars50_projects",JSON.stringify(projects));renderProjects();
- if(localOnly.length){setAuthStatus("Restoring your device projects to your private cloud…");await syncProjectsToCloud()}
- else setAuthStatus("Signed in. Your private projects are synced.");
-}
-function setAuthStatus(message){const el=$("authStatus");if(el)el.textContent=message}
-async function refreshAuthUI(){
- if(!supabaseClient){currentUser=null;$("authSignedOut").classList.remove("hide");$("authSignedIn").classList.add("hide");setAuthStatus("Cloud sync is unavailable right now. Your studio and projects still work locally on this device.");return}
- const {data}=await supabaseClient.auth.getSession();currentUser=data.session?.user||null;
- $("authSignedOut").classList.toggle("hide",!!currentUser);$("authSignedIn").classList.toggle("hide",!currentUser);
- if(currentUser){$("authUserEmail").textContent="Signed in as "+currentUser.email;await loadCloudProjects()}
- else {setAuthStatus("Sign in or create an account to sync projects privately.");renderProjects()}
 }
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display="none",2400)}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -207,14 +137,14 @@ function buildBrief(fromHome=false){
  const brief=`AFRO ROOSTER STUDIO 5.0 — PRODUCTION BRIEF\n\nProject: ${name}\nTool: ${t.name}\nFormat: ${format}\nCreated: ${date}\n\nCREATIVE DIRECTION\n${prompt}\n\nSUGGESTED WORKFLOW\n1. Confirm the objective, audience and key message.\n2. Develop the script, visual direction or prompt.\n3. Break the idea into scenes or production steps.\n4. Prepare required characters, reference assets, voice and music.\n5. Review the result and export for the intended platform.\n\nNOTE\nThis is a saved production brief, not a generated video or image. Connect an AI media-generation service to enable automated generation.`;
  const previousProjects=projects;
  const previousEditingProjectId=editingProjectId;
- const previousPendingMediaProjectId=pendingMediaProjectId;
+
  const existing=!fromHome&&editingProjectId?projects.find(p=>String(p.id)===String(editingProjectId)):null;
  const item={...(existing||{}),id:existing?.id??Date.now(),name,tool:t.name,toolId,prompt,format,brief,created:existing?.created||date,updated:date};
  if(existing)projects=projects.map(p=>String(p.id)===String(existing.id)?item:p);
  else projects.unshift(item);
- projects=projects.slice(0,100);editingProjectId=item.id;pendingMediaProjectId=item.id;
+ projects=projects.slice(0,100);editingProjectId=item.id;
  if(!saveProjects()){
-  projects=previousProjects;editingProjectId=previousEditingProjectId;pendingMediaProjectId=previousPendingMediaProjectId;
+  projects=previousProjects;editingProjectId=previousEditingProjectId;
   renderProjects();toast("Could not save this brief. Your previous projects were kept; free device storage and try again.");return;
  }
  lastBrief=brief;renderProjects();
@@ -252,7 +182,7 @@ document.addEventListener("click",e=>{
  const tool=e.target.closest("[data-tool]");if(tool)chooseTool(tool.dataset.tool);
  const op=e.target.closest("[data-open]");if(op)openProject(op.dataset.open);
  const sb=e.target.closest("[data-storyboard]");if(sb){const p=projects.find(x=>String(x.id)===String(sb.dataset.storyboard));if(p){window.location.href="storyboard.html?project="+encodeURIComponent(String(p.id));}}
- const del=e.target.closest("[data-delete]");if(del){const doomed=projects.find(p=>p.id==del.dataset.delete),previous=projects;projects=projects.filter(p=>p.id!=del.dataset.delete);if(!saveProjects()){projects=previous;renderProjects();toast("Project was not removed because device storage could not be updated.");return}if(currentUser&&doomed?.cloud_id)supabaseClient.from("studio_projects").delete().eq("id",doomed.cloud_id).then(({error})=>{if(error)setAuthStatus("Cloud delete failed: "+error.message)});renderProjects();toast("Project removed.")}
+ const del=e.target.closest("[data-delete]");if(del){const doomed=projects.find(p=>p.id==del.dataset.delete),previous=projects;projects=projects.filter(p=>p.id!=del.dataset.delete);if(!saveProjects()){projects=previous;renderProjects();toast("Project was not removed because device storage could not be updated.");return}renderProjects();toast("Project removed.")}
 });
 $("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ editingProjectId=null;$("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
 $("homeBuild").onclick=()=>buildBrief(true);$("buildBtn").onclick=()=>buildBrief(false);
@@ -343,17 +273,7 @@ $("importProjectsFile").onchange=async e=>{
 };
 $("clearProjects").onclick=()=>{if(confirm("Delete all saved projects from this browser?")){const previous=projects;projects=[];if(!saveProjects()){projects=previous;renderProjects();toast("Projects were not cleared because device storage could not be updated.");return}renderProjects();toast("Saved projects cleared.")}};
 $("menuToggle").onclick=()=>{const s=$("sidebar");if(innerWidth<=900){s.style.display=s.style.display==="block"?"none":"block";s.style.position="absolute";s.style.zIndex="15";s.style.width="245px";s.style.boxShadow="0 12px 30px #000"}}; 
-$("signInBtn").onclick=async()=>{if(!supabaseClient){setAuthStatus("Cloud sync is unavailable. Your local studio is still ready to use.");return}const email=$("authEmail").value.trim(),password=$("authPassword").value;if(!email||!password){setAuthStatus("Enter your email and password.");return}setAuthStatus("Signing in…");const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){setAuthStatus(error.message);return}await refreshAuthUI()};
-$("signUpBtn").onclick=async()=>{if(!supabaseClient){setAuthStatus("Cloud sync is unavailable. Your local studio is still ready to use.");return}const email=$("authEmail").value.trim(),password=$("authPassword").value;if(!email||password.length<6){setAuthStatus("Enter a valid email and a password of at least 6 characters.");return}setAuthStatus("Creating account…");const {data,error}=await supabaseClient.auth.signUp({email,password});if(error){setAuthStatus(error.message);return}if(data.session){await refreshAuthUI()}else{setAuthStatus("Account created. Check your email to confirm, then sign in.")}};
-$("signOutBtn").onclick=async()=>{if(!supabaseClient){currentUser=null;await refreshAuthUI();return}setAuthStatus("Signing out…");const {error}=await supabaseClient.auth.signOut();if(error){setAuthStatus(error.message);return}currentUser=null;await refreshAuthUI()};
 renderTools();renderProjects();
-if(supabaseClient){
- supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;setTimeout(()=>refreshAuthUI(),0)});
- refreshAuthUI();
-}else{
- $("signInBtn").disabled=true;$("signUpBtn").disabled=true;
- refreshAuthUI();
-}
 </script>
 </body>
 </html>
