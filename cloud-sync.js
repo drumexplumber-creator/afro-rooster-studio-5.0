@@ -24,7 +24,8 @@
     if(el)el.textContent=message;
   }
   function markDirty(key){
-    try{localStorage.setItem(key+"__cloud_updated_at",String(Date.now()))}catch(e){}\n    dirty.add(key);
+    try{localStorage.setItem(key+"__cloud_updated_at",String(Date.now()))}catch(e){}
+    dirty.add(key);
     if(timers.has(key))clearTimeout(timers.get(key));
     timers.set(key,setTimeout(()=>{timers.delete(key);void syncKey(key).catch(()=>{})},1400));
     setStatus("Changes saved on this device · cloud sync queued…");
@@ -32,6 +33,7 @@
   async function syncKey(key){
     if(running.has(key))return running.get(key);
     const task=(async()=>{
+      dirty.delete(key);
       const item=ITEMS.find(x=>x.key===key);
       if(!item)return;
       const c=getClient();
