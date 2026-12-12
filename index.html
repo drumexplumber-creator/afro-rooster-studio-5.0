@@ -215,7 +215,7 @@ function buildBrief(fromHome=false){
  toast("Production brief saved to My Projects.");
  if(fromHome)showPage("projects");
 }
-function projectCard(p){return `<div class="project"><div class="project-thumb">✦</div><div class="project-info"><b>${escapeHTML(p.name)}</b><small>${escapeHTML(p.tool)} · ${escapeHTML(p.created)}</small></div><div class="project-actions"><button class="tiny" data-open="${p.id}">Open</button><button class="tiny" data-storyboard="${p.id}">Storyboard</button><button class="tiny" data-delete="${p.id}">✕</button></div></div>`}
+function projectCard(p){const id=escapeHTML(p.id);return `<div class="project"><div class="project-thumb">✦</div><div class="project-info"><b>${escapeHTML(p.name)}</b><small>${escapeHTML(p.tool)} · ${escapeHTML(p.created)}</small></div><div class="project-actions"><button class="tiny" data-open="${id}">Open</button><button class="tiny" data-storyboard="${id}">Storyboard</button><button class="tiny" data-delete="${id}">✕</button></div></div>`}
 function renderProjects(){
  const q=($("projectSearch")?.value||"").toLowerCase();
  const filtered=projects.filter(p=>(p.name+" "+p.tool+" "+p.prompt).toLowerCase().includes(q));
