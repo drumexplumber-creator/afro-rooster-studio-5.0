@@ -1,0 +1,70 @@
+name: Android app build
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "characters.html"
+      - "storyboard.html"
+      - "privacy.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**"
+      - ".github/workflows/android-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "characters.html"
+      - "storyboard.html"
+      - "privacy.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate existing studio
+        run: npm run validate:web
+      - name: Prepare Android web assets
+        run: npm run prepare:web
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Verify permanent application ID and target SDK
+        run: |
+          grep -R 'com.afrorooster.studio' android/app/build.gradle*
+          grep -R 'targetSdkVersion = 36' android/variables.gradle
+      - name: Build debug APK and release bundle
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Upload Android build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: afro-rooster-studio-android-preview
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
