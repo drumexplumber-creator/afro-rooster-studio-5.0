@@ -10,7 +10,7 @@ for (const file of htmlFiles) {
     continue;
   }
   const html = fs.readFileSync(file, "utf8");
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
   for (let i = 0; i < scripts.length; i++) {
     try {
       new Function(scripts[i][1]);
