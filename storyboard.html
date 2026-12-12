@@ -49,6 +49,6 @@ function plan(){return "AFRO ROOSTER STUDIO — STORYBOARD\nProject: "+state.pro
 function download(name,content,type){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $("exportTxt").onclick=()=>download((state.project||"afro-rooster-storyboard").replace(/[^a-z0-9-_]+/gi,"-")+".txt",plan(),"text/plain");
 $("exportJson").onclick=()=>download("afro-rooster-storyboard.json",JSON.stringify(state,null,2),"application/json");
-$("importBtn").onclick=()=>$("importJson").click();$("importJson").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v.scenes))throw Error("Invalid storyboard");state={...state,...v};selected=null;load();$("saveStatus").textContent="Backup imported and saved."}catch(err){$("saveStatus").textContent="Import failed: "+err.message}e.target.value=""};
+$("importBtn").onclick=()=>$("importJson").click();$("importJson").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v.scenes))throw Error("Invalid storyboard");state={...state,...v};selected=null;$("project").value=state.project;$("format").value=state.format;$("idea").value=state.idea;render();$("saveStatus").textContent="Backup imported and saved."}catch(err){$("saveStatus").textContent="Import failed: "+err.message}e.target.value=""};
 load();
 </script></body></html>
