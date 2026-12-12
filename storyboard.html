@@ -25,7 +25,7 @@
 <section class="panel"><h2>Storyboard</h2><div class="metrics"><span>Scenes: <b id="count">0</b></span><span>Runtime: <b id="runtime">0:00</b></span><span>Format: <b id="formatLabel">Vertical 9:16</b></span></div>
 <div id="scenes" class="scene-list" style="margin-top:14px"><div class="empty">Your scenes will appear here.</div></div>
 <section class="panel" style="margin-top:16px"><h2>Timed storyboard preview</h2><div class="hint">Play through your scenes in sequence to review the planned pacing. This is a storyboard preview, not a rendered video.</div><div id="previewStage" class="empty" style="margin-top:10px;min-height:150px;display:grid;align-content:center;gap:8px"><strong id="previewTitle">Ready to preview</strong><span id="previewVisual">Add scenes, then press Play.</span><span id="previewText"></span></div><div class="metrics" style="margin-top:8px"><span>Scene: <b id="previewCount">0 / 0</b></span><span>Elapsed: <b id="previewElapsed">0:00</b></span><span>Remaining: <b id="previewRemaining">0:00</b></span></div><div class="actions"><button class="primary" id="previewPlay">▶ Play</button><button id="previewPause" disabled>Pause</button><button id="previewStop" disabled>Stop</button><button id="previewNext" disabled>Next scene →</button></div></section>
-<section class="panel" style="margin-top:16px"><h2>Production readiness</h2><div class="hint">A quick checklist of gaps to resolve before recording or editing.</div><div id="readiness" class="hint" style="margin-top:10px">Add scenes to see the checklist.</div></section><h2 style="margin-top:22px">Timeline preview</h2><div class="hint">Each block represents a scene. Block width reflects its planned duration.</div><div id="timeline" class="timeline"><div class="empty" style="width:100%">Add scenes to build your timeline.</div></div>
+<section class="panel" style="margin-top:16px"><h2>Production readiness</h2><div class="hint">A quick checklist of gaps to resolve before recording or editing.</div><div id="readiness" class="hint" style="margin-top:10px">Add scenes to see the checklist.</div></section><section class="panel" style="margin-top:16px"><h2>Render a scene-card video</h2><div class="hint">Create a silent WebM animatic from your storyboard: animated scene cards, cast names, visual notes and dialogue. This is a free planning video, not AI-generated footage or a finished live-action animation.</div><div class="actions"><button class="gold" id="renderVideo">Render silent WebM</button></div><div class="status" id="renderStatus">Works in browsers that support canvas recording and MediaRecorder. Keep total runtime to 3 minutes or less.</div></section><h2 style="margin-top:22px">Timeline preview</h2><div class="hint">Each block represents a scene. Block width reflects its planned duration.</div><div id="timeline" class="timeline"><div class="empty" style="width:100%">Add scenes to build your timeline.</div></div>
 <div class="actions"><button class="gold" id="exportTxt">Export production plan</button><button id="exportJson">Backup storyboard (JSON)</button><button id="exportSrt">Export subtitles (SRT)</button><label><input id="importJson" type="file" accept="application/json" hidden><button id="importBtn" type="button">Import backup</button></label></div>
 </section></div></div>
 <script>
@@ -74,5 +74,64 @@ function previewPlayNow(){if(!state.scenes.length)return;if(previewIndex>=state.
 function previewPauseNow(){if(!previewRunning)return;previewAccum+=(Date.now()-previewStart)/1000;previewRunning=false;clearInterval(previewTimer);previewTimer=null;previewPaint();previewSetButtons()}
 function previewStopNow(){previewRunning=false;clearInterval(previewTimer);previewTimer=null;previewAccum=0;previewIndex=0;previewPaint();previewSetButtons()}
 $("previewPlay").onclick=previewPlayNow;$("previewPause").onclick=previewPauseNow;$("previewStop").onclick=previewStopNow;$("previewNext").onclick=()=>{if(previewIndex<state.scenes.length-1){previewAccum=0;previewIndex++;if(previewRunning)previewStart=Date.now();previewPaint();previewSetButtons()}};
+async function renderAnimatic(){
+ const status=$("renderStatus"),button=$("renderVideo");
+ if(!state.scenes.length){status.textContent="Add at least one scene before rendering.";return}
+ const total=state.scenes.reduce((n,s)=>n+Math.max(1,Number(s.duration)||5),0);
+ if(total>180){status.textContent="This free browser renderer is limited to 180 seconds per export. Shorten the storyboard or split it into parts.";return}
+ if(!HTMLCanvasElement.prototype.captureStream||typeof MediaRecorder==="undefined"){status.textContent="This browser does not support local WebM rendering. Try an updated Chrome browser.";return}
+ const format=state.format||"";
+ const canvas=document.createElement("canvas");
+ if(format.startsWith("Landscape")){canvas.width=1280;canvas.height=720}
+ else if(format.startsWith("Square")){canvas.width=800;canvas.height=800}
+ else{canvas.width=720;canvas.height=1280}
+ const ctx=canvas.getContext("2d");
+ if(!ctx){status.textContent="Could not create the video canvas.";return}
+ const stream=canvas.captureStream(24),chunks=[];
+ let mime="video/webm";
+ for(const candidate of ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"]){if(MediaRecorder.isTypeSupported(candidate)){mime=candidate;break}}
+ let recorder;
+ try{recorder=new MediaRecorder(stream,{mimeType:mime})}catch(e){stream.getTracks().forEach(t=>t.stop());status.textContent="Video recording could not start in this browser.";return}
+ button.disabled=true;status.textContent="Rendering… keep this tab open until the file is ready.";
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ recorder.onerror=()=>{status.textContent="The browser stopped the render unexpectedly. Try a shorter storyboard.";button.disabled=false;stream.getTracks().forEach(t=>t.stop())};
+ recorder.onstop=()=>{
+  stream.getTracks().forEach(t=>t.stop());button.disabled=false;
+  const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=(state.project||"afro-rooster-animatic").replace(/[^a-z0-9-_]+/gi,"-")+".webm";a.click();
+  status.textContent="Render complete · "+(blob.size/1024/1024).toFixed(1)+" MB · silent WebM downloaded.";
+  setTimeout(()=>URL.revokeObjectURL(url),60000)
+ };
+ function wrap(text,x,y,maxWidth,lineHeight,maxLines,font){
+  ctx.font=font;const words=String(text||"").split(/\s+/);let line="",count=0;
+  for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);y+=lineHeight;line=word;count++;if(count>=maxLines-1)break}else line=test}
+  if(line&&count<maxLines)ctx.fillText(line,x,y);return y+lineHeight
+ }
+ function frame(elapsed){
+  const W=canvas.width,H=canvas.height;let offset=0,index=0;
+  for(let i=0;i<state.scenes.length;i++){const d=Math.max(1,Number(state.scenes[i].duration)||5);if(elapsed<offset+d){index=i;break}offset+=d;index=i}
+  const s=state.scenes[index],local=Math.max(0,elapsed-offset),progress=Math.min(1,local/Math.max(1,Number(s.duration)||5));
+  const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,"#251116");grad.addColorStop(.55,"#10151d");grad.addColorStop(1,"#090909");ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#eab642";ctx.fillRect(W*.08,H*.09,W*.18,7);
+  ctx.fillStyle="#ffffff";ctx.font="bold "+Math.round(W*.035)+"px Arial";ctx.fillText("AFRO ROOSTER STUDIO",W*.08,H*.15);
+  ctx.fillStyle="#aaaaaa";ctx.font=Math.round(W*.022)+"px Arial";ctx.fillText("SCENE "+(index+1)+" / "+state.scenes.length,W*.08,H*.20);
+  let y=H*.30;ctx.fillStyle="#ffffff";y=wrap(s.title,W*.08,y,W*.84,Math.round(W*.07),3,"bold "+Math.round(W*.058)+"px Arial");
+  const cast=(s.characterIds||[]).map(id=>getCharacters().find(p=>p.id===id)?.name).filter(Boolean).join(", ");
+  if(cast){ctx.fillStyle="#eab642";y+=H*.025;y=wrap("CAST: "+cast,W*.08,y,W*.84,Math.round(W*.034),2,"bold "+Math.round(W*.027)+"px Arial")}
+  y+=H*.035;ctx.fillStyle="#eeeeee";y=wrap(s.visual||"Visual direction not added.",W*.08,y,W*.84,Math.round(W*.042),6,Math.round(W*.029)+"px Arial");
+  const spoken=[s.dialogue,s.narration].filter(Boolean).join("  |  ");
+  if(spoken){y+=H*.025;ctx.fillStyle="#d8d8d8";y=wrap(spoken,W*.08,y,W*.84,Math.round(W*.04),5,Math.round(W*.026)+"px Arial")}
+  if(s.onscreen){ctx.fillStyle="#17120b";ctx.fillRect(W*.06,H*.78,W*.88,H*.09);ctx.fillStyle="#eab642";wrap(s.onscreen,W*.09,H*.835,W*.82,Math.round(W*.04),2,"bold "+Math.round(W*.03)+"px Arial")}
+  ctx.fillStyle="#444";ctx.fillRect(W*.08,H*.93,W*.84,6);ctx.fillStyle="#ef2634";ctx.fillRect(W*.08,H*.93,W*.84*((offset+local)/total),6);
+  ctx.fillStyle="#aaaaaa";ctx.font=Math.round(W*.019)+"px Arial";ctx.fillText((state.project||"STORYBOARD").slice(0,60),W*.08,H*.97);
+ }
+ try{
+  recorder.start(500);
+  const start=performance.now();
+  const timer=setInterval(()=>{const elapsed=(performance.now()-start)/1000;if(elapsed>=total){frame(total-.01);clearInterval(timer);recorder.stop();return}frame(elapsed)},1000/24);
+  frame(0);
+ }catch(e){button.disabled=false;stream.getTracks().forEach(t=>t.stop());status.textContent="Render failed: "+e.message}
+}
+$("renderVideo").onclick=renderAnimatic;
 load();
 </script></body></html>
