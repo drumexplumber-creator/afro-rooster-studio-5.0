@@ -134,10 +134,18 @@ function saveProjects(){
  return true;
 }
 let pendingMediaProjectId=null;
+let cloudSyncPromise=null,cloudSyncQueued=false;
 async function syncProjectsToCloud(){
  if(!currentUser)return;
- try{
-  for(const p of projects){
+ if(cloudSyncPromise){cloudSyncQueued=true;return cloudSyncPromise;}
+ cloudSyncPromise=(async()=>{
+  do{
+   cloudSyncQueued=false;
+   const syncUserId=currentUser?.id;
+   const syncProjects=projects.slice();
+   try{
+    for(const p of syncProjects){
+     if(currentUser?.id!==syncUserId)return;
    const existingPaths=Array.isArray(p.media_paths)?p.media_paths:(p.media_path?[p.media_path]:[]);
    const payload={user_id:currentUser.id,title:p.name,tool:p.tool,prompt:p.prompt||"",idea:p.prompt||"",output:p.brief||"",platform:p.format||"Not specified",status:"draft",media_paths:existingPaths};
    if(p.cloud_id)payload.id=p.cloud_id;
@@ -154,10 +162,16 @@ async function syncProjectsToCloud(){
     if(updateError)throw updateError;
     p.media_paths=mediaPaths;p.media_path=mediaPaths[0]||null;pendingMediaProjectId=null;selectedFile=null;
    }
-  }
-  localStorage.setItem("ars50_projects",JSON.stringify(projects));
-  setAuthStatus("Signed in. Your private projects are synced.");
- }catch(err){console.error("Supabase project sync:",err);setAuthStatus("Cloud save failed: "+(err.message||"Check the studio_projects table, storage bucket and security policies."));}
+    }
+    localStorage.setItem("ars50_projects",JSON.stringify(projects));
+    setAuthStatus("Signed in. Your private projects are synced.");
+   }catch(err){console.error("Supabase project sync:",err);setAuthStatus("Cloud save failed: "+(err.message||"Check the studio_projects table, storage bucket and security policies."));}
+  }while(cloudSyncQueued&&currentUser);
+ })().finally(()=>{
+  cloudSyncPromise=null;
+  if(cloudSyncQueued&&currentUser)void syncProjectsToCloud();
+ });
+ return cloudSyncPromise;
 }
 async function loadCloudProjects(){
  if(!currentUser)return;
