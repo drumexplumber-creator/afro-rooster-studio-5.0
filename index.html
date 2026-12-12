@@ -106,8 +106,13 @@
 <script>
 const SUPABASE_URL="https://rkqejbbsfyxgfxoqgiey.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_c8L-Ib_Z1f69AzlFY9IIYg_sI95RmaG";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-window.supabaseClient=supabaseClient;
+let supabaseClient=null;
+try{
+ if(window.supabase&&typeof window.supabase.createClient==="function"){
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  window.supabaseClient=supabaseClient;
+ }
+}catch(error){console.warn("Cloud sync is unavailable; continuing with local storage.",error)}
 let currentUser=null;
 const tools=[
  {id:"video",name:"Video Creation",icon:"▶",desc:"Plan videos and scenes"},
@@ -169,6 +174,7 @@ async function loadCloudProjects(){
 }
 function setAuthStatus(message){const el=$("authStatus");if(el)el.textContent=message}
 async function refreshAuthUI(){
+ if(!supabaseClient){currentUser=null;$("authSignedOut").classList.remove("hide");$("authSignedIn").classList.add("hide");setAuthStatus("Cloud sync is unavailable right now. Your studio and projects still work locally on this device.");return}
  const {data}=await supabaseClient.auth.getSession();currentUser=data.session?.user||null;
  $("authSignedOut").classList.toggle("hide",!!currentUser);$("authSignedIn").classList.toggle("hide",!currentUser);
  if(currentUser){$("authUserEmail").textContent="Signed in as "+currentUser.email;await loadCloudProjects()}
@@ -315,11 +321,17 @@ $("importProjectsFile").onchange=async e=>{
 };
 $("clearProjects").onclick=()=>{if(confirm("Delete all saved projects from this browser?")){projects=[];saveProjects();renderProjects();toast("Saved projects cleared.")}};
 $("menuToggle").onclick=()=>{const s=$("sidebar");if(innerWidth<=900){s.style.display=s.style.display==="block"?"none":"block";s.style.position="absolute";s.style.zIndex="15";s.style.width="245px";s.style.boxShadow="0 12px 30px #000"}}; 
-$("signInBtn").onclick=async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value;if(!email||!password){setAuthStatus("Enter your email and password.");return}setAuthStatus("Signing in…");const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){setAuthStatus(error.message);return}await refreshAuthUI()};
-$("signUpBtn").onclick=async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value;if(!email||password.length<6){setAuthStatus("Enter a valid email and a password of at least 6 characters.");return}setAuthStatus("Creating account…");const {data,error}=await supabaseClient.auth.signUp({email,password});if(error){setAuthStatus(error.message);return}if(data.session){await refreshAuthUI()}else{setAuthStatus("Account created. Check your email to confirm, then sign in.")}};
-$("signOutBtn").onclick=async()=>{setAuthStatus("Signing out…");const {error}=await supabaseClient.auth.signOut();if(error){setAuthStatus(error.message);return}currentUser=null;await refreshAuthUI()};
-supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;setTimeout(()=>refreshAuthUI(),0)});
-renderTools();renderProjects();refreshAuthUI();
+$("signInBtn").onclick=async()=>{if(!supabaseClient){setAuthStatus("Cloud sync is unavailable. Your local studio is still ready to use.");return}const email=$("authEmail").value.trim(),password=$("authPassword").value;if(!email||!password){setAuthStatus("Enter your email and password.");return}setAuthStatus("Signing in…");const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){setAuthStatus(error.message);return}await refreshAuthUI()};
+$("signUpBtn").onclick=async()=>{if(!supabaseClient){setAuthStatus("Cloud sync is unavailable. Your local studio is still ready to use.");return}const email=$("authEmail").value.trim(),password=$("authPassword").value;if(!email||password.length<6){setAuthStatus("Enter a valid email and a password of at least 6 characters.");return}setAuthStatus("Creating account…");const {data,error}=await supabaseClient.auth.signUp({email,password});if(error){setAuthStatus(error.message);return}if(data.session){await refreshAuthUI()}else{setAuthStatus("Account created. Check your email to confirm, then sign in.")}};
+$("signOutBtn").onclick=async()=>{if(!supabaseClient){currentUser=null;await refreshAuthUI();return}setAuthStatus("Signing out…");const {error}=await supabaseClient.auth.signOut();if(error){setAuthStatus(error.message);return}currentUser=null;await refreshAuthUI()};
+renderTools();renderProjects();
+if(supabaseClient){
+ supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;setTimeout(()=>refreshAuthUI(),0)});
+ refreshAuthUI();
+}else{
+ $("signInBtn").disabled=true;$("signUpBtn").disabled=true;
+ refreshAuthUI();
+}
 </script>
 </body>
 </html>
