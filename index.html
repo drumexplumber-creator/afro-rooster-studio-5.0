@@ -208,7 +208,7 @@ function buildBrief(fromHome=false){
  toast("Production brief saved to My Projects.");
  if(fromHome)showPage("projects");
 }
-function projectCard(p){return `<div class="project"><div class="project-thumb">✦</div><div class="project-info"><b>${escapeHTML(p.name)}</b><small>${escapeHTML(p.tool)} · ${escapeHTML(p.created)}</small></div><div class="project-actions"><button class="tiny" data-open="${p.id}">Open</button><button class="tiny" data-delete="${p.id}">✕</button></div></div>`}
+function projectCard(p){return `<div class="project"><div class="project-thumb">✦</div><div class="project-info"><b>${escapeHTML(p.name)}</b><small>${escapeHTML(p.tool)} · ${escapeHTML(p.created)}</small></div><div class="project-actions"><button class="tiny" data-open="${p.id}">Open</button><button class="tiny" data-storyboard="${p.id}">Storyboard</button><button class="tiny" data-delete="${p.id}">✕</button></div></div>`}
 function renderProjects(){
  const q=($("projectSearch")?.value||"").toLowerCase();
  const filtered=projects.filter(p=>(p.name+" "+p.tool+" "+p.prompt).toLowerCase().includes(q));
@@ -237,6 +237,7 @@ document.addEventListener("click",e=>{
  const page=e.target.closest("[data-page]");if(page)showPage(page.dataset.page);
  const tool=e.target.closest("[data-tool]");if(tool)chooseTool(tool.dataset.tool);
  const op=e.target.closest("[data-open]");if(op)openProject(op.dataset.open);
+ const sb=e.target.closest("[data-storyboard]");if(sb){const p=projects.find(x=>String(x.id)===String(sb.dataset.storyboard));if(p){window.location.href="storyboard.html?project="+encodeURIComponent(String(p.id));}}
  const del=e.target.closest("[data-delete]");if(del){const doomed=projects.find(p=>p.id==del.dataset.delete);projects=projects.filter(p=>p.id!=del.dataset.delete);saveProjects();if(currentUser&&doomed?.cloud_id)supabaseClient.from("studio_projects").delete().eq("id",doomed.cloud_id).then(({error})=>{if(error)setAuthStatus("Cloud delete failed: "+error.message)});renderProjects();toast("Project removed.")}
 });
 $("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ editingProjectId=null;$("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
