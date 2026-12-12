@@ -1,0 +1,21 @@
+{
+  "name": "afro-rooster-studio-android",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Android wrapper build for Afro Rooster Studio 5.0",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-android.mjs",
+    "validate:web": "node scripts/validate-html.mjs",
+    "android:sync": "npm run prepare:web && cap sync android",
+    "android:add": "npm run prepare:web && cap add android",
+    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:bundle": "npm run android:sync && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3"
+  }
+}
