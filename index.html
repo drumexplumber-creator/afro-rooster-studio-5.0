@@ -333,7 +333,7 @@ $("importProjectsFile").onchange=async e=>{
   }));
   if(!clean.length)throw Error("No valid projects were found in this backup.");
   const known=new Set(projects.map(p=>String(p.id)));
-  const additions=clean.filter(p=>!known.has(String(p.id)));
+  const additions=clean.filter(p=>{const id=String(p.id);if(known.has(id))return false;known.add(id);return true});
   const merged=[...projects,...additions].slice(-100);
   const previous=projects;projects=merged;
   if(!saveProjects()){projects=previous;throw Error("Could not save the restored projects. Your previous project list has been restored. Export your current data and free browser storage first.");}
