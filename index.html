@@ -205,12 +205,19 @@ function buildBrief(fromHome=false){
  const format=fromHome?"Not specified":$("formatSelect").value;
  const date=new Date().toLocaleString();
  const brief=`AFRO ROOSTER STUDIO 5.0 — PRODUCTION BRIEF\n\nProject: ${name}\nTool: ${t.name}\nFormat: ${format}\nCreated: ${date}\n\nCREATIVE DIRECTION\n${prompt}\n\nSUGGESTED WORKFLOW\n1. Confirm the objective, audience and key message.\n2. Develop the script, visual direction or prompt.\n3. Break the idea into scenes or production steps.\n4. Prepare required characters, reference assets, voice and music.\n5. Review the result and export for the intended platform.\n\nNOTE\nThis is a saved production brief, not a generated video or image. Connect an AI media-generation service to enable automated generation.`;
- lastBrief=brief;
+ const previousProjects=projects;
+ const previousEditingProjectId=editingProjectId;
+ const previousPendingMediaProjectId=pendingMediaProjectId;
  const existing=!fromHome&&editingProjectId?projects.find(p=>String(p.id)===String(editingProjectId)):null;
  const item={...(existing||{}),id:existing?.id??Date.now(),name,tool:t.name,toolId,prompt,format,brief,created:existing?.created||date,updated:date};
  if(existing)projects=projects.map(p=>String(p.id)===String(existing.id)?item:p);
  else projects.unshift(item);
- projects=projects.slice(0,100);editingProjectId=item.id;pendingMediaProjectId=item.id;saveProjects();renderProjects();
+ projects=projects.slice(0,100);editingProjectId=item.id;pendingMediaProjectId=item.id;
+ if(!saveProjects()){
+  projects=previousProjects;editingProjectId=previousEditingProjectId;pendingMediaProjectId=previousPendingMediaProjectId;
+  renderProjects();toast("Could not save this brief. Your previous projects were kept; free device storage and try again.");return;
+ }
+ lastBrief=brief;renderProjects();
  if(!fromHome){$("briefOutput").textContent=brief;$("briefOutput").style.whiteSpace="pre-wrap"}
  toast("Production brief saved to My Projects.");
  if(fromHome)showPage("projects");
