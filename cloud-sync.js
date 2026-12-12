@@ -52,6 +52,25 @@
         throw downloadError;
       }
       const remoteTime=Number(remote?.updatedAt||0);
+      // Older local libraries may predate this helper and have no sync timestamp.
+      // Never silently replace meaningful local work in that situation: back it up
+      // inside the user's private folder first. If backup fails, abort before restore.
+      if(remote&&localText!==null&&localTime===0){
+        let meaningful=false;
+        try{
+          const parsed=JSON.parse(localText);
+          meaningful=key==="ars50_character_library_v1"
+            ?Array.isArray(parsed)&&parsed.length>0
+            :!!(parsed&&(parsed.scenes?.length||String(parsed.project||"").trim()||String(parsed.idea||"").trim()));
+        }catch(e){throw new Error("Local library is unreadable; cloud restore was stopped to protect it.");}
+        if(meaningful){
+          const backupPath=user.id+"/_studio_sync/conflicts/"+item.path.replace(".json","")+"."+Date.now()+".local-backup.json";
+          const backupBody=new Blob([JSON.stringify({version:1,backedUpAt:new Date().toISOString(),data:JSON.parse(localText)})],{type:"application/json"});
+          const {error:backupError}=await c.storage.from(BUCKET).upload(backupPath,backupBody,{upsert:false,contentType:"application/json"});
+          if(backupError)throw new Error("A cloud copy exists and this older local library has no sync timestamp. Its private backup could not be created, so nothing was overwritten.");
+          setStatus("Older local work backed up privately before cloud restore.");
+        }
+      }
       const uploadLocal=async()=>{
         const envelope={version:1,updatedAt:Math.max(Date.now(),localTime+1),data:JSON.parse(localText)};
         const body=new Blob([JSON.stringify(envelope)],{type:"application/json"});
