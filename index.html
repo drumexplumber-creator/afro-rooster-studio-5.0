@@ -137,8 +137,11 @@ async function clearAllLocalMedia(){
 }
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||Error("Could not prepare media backup."));reader.readAsDataURL(blob)})}
 function dataURLToBlob(value,type){
- if(typeof value!=="string"||!value.startsWith("data:"+type+";base64,"))throw Error("Backup contains an invalid media file.");
- const raw=atob(value.slice(value.indexOf(",")+1));if(raw.length>LOCAL_MEDIA_LIMIT)throw Error("A backed-up media file exceeds the 12 MB limit.");
+ const comma=typeof value==="string"?value.indexOf(","):-1;
+ const header=comma>0?value.slice(0,comma):"";
+ const declaredType=header.startsWith("data:")?header.slice(5).replace(/;base64$/i,""):"";
+ if(!/^data:[^;,]*;base64$/i.test(header)||!/^[-\w.+]+\/[-\w.+]+$/.test(type)|| (declaredType&&declaredType!==type))throw Error("Backup contains an invalid media file.");
+ const raw=atob(value.slice(comma+1));if(raw.length>LOCAL_MEDIA_LIMIT)throw Error("A backed-up media file exceeds the 12 MB limit.");
  const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
  return new Blob([bytes],{type});
 }
