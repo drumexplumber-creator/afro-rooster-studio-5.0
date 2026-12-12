@@ -204,7 +204,7 @@ $("exportMaster").onclick=()=>{
    try{const value=JSON.parse(localStorage.getItem(key)||"null");if(value&&Array.isArray(value.scenes))projectStoryboards.push({key,storyboard:value})}catch(error){console.warn("Skipped an unreadable project storyboard during backup:",key,error)}
   }
   const backup={format:"afro-rooster-studio-backup",version:1,exportedAt:new Date().toISOString(),projects,storyboard:JSON.parse(localStorage.getItem("ars50_storyboard_v1")||'{"project":"","format":"Vertical 9:16 — TikTok / Reels / Shorts","idea":"","scenes":[]}'),projectStoryboards,characters:JSON.parse(localStorage.getItem("ars50_character_library_v1")||"[]")};
-  downloadText("afro-rooster-studio-complete-backup.json",JSON.stringify(backup,null,2));toast("Complete studio backup prepared, including project storyboards.");
+  const payload=JSON.stringify(backup,null,2);if(new Blob([payload]).size>25*1024*1024)throw Error("Complete backup exceeds the 25 MB restore limit. Export project and character backups separately.");downloadText("afro-rooster-studio-complete-backup.json",payload);toast("Complete studio backup prepared, including project storyboards.");
  }catch(e){toast("Backup failed: "+e.message)}
 };
 $("importMasterBtn").onclick=()=>$("importMasterFile").click();
