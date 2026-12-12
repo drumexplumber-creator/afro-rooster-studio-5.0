@@ -144,14 +144,15 @@ async function syncProjectsToCloud(){
    const {data,error}=await supabaseClient.from("studio_projects").upsert(payload,{onConflict:"id"}).select("id").single();
    if(error)throw error;
    p.cloud_id=data.id;
-   if(selectedFile&&pendingMediaProjectId===p.id&&!existingPaths.length){
+   if(selectedFile&&pendingMediaProjectId===p.id){
     const safeName=selectedFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"reference-media";
     const storagePath=`${currentUser.id}/${data.id}/${crypto.randomUUID()}-${safeName}`;
     const {error:uploadError}=await supabaseClient.storage.from("studio-media").upload(storagePath,selectedFile,{upsert:false,contentType:selectedFile.type||"application/octet-stream"});
     if(uploadError)throw uploadError;
-    const {error:updateError}=await supabaseClient.from("studio_projects").update({media_paths:[storagePath]}).eq("id",data.id);
+    const mediaPaths=[...existingPaths,storagePath];
+    const {error:updateError}=await supabaseClient.from("studio_projects").update({media_paths:mediaPaths}).eq("id",data.id);
     if(updateError)throw updateError;
-    p.media_paths=[storagePath];p.media_path=storagePath;pendingMediaProjectId=null;
+    p.media_paths=mediaPaths;p.media_path=mediaPaths[0]||null;pendingMediaProjectId=null;selectedFile=null;
    }
   }
   localStorage.setItem("ars50_projects",JSON.stringify(projects));
@@ -228,7 +229,7 @@ function previewFile(file,targetId){
  if(file.type.startsWith("image/"))target.innerHTML=`<img src="${url}" alt="Uploaded preview">`;
  else if(file.type.startsWith("video/"))target.innerHTML=`<video src="${url}" controls playsinline></video>`;
  else target.innerHTML=`<div class="preview-placeholder"><div class="big">♫</div><b>${escapeHTML(file.name)}</b><div class="preview-caption">Audio reference selected.</div></div>`;
- if(targetId==="createPreview"&&currentUser&&projects.length){pendingMediaProjectId=projects[0].id;void syncProjectsToCloud();}
+ // Reference media uploads only after the user saves a project.
 }
 function voiceInput(targetId){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
