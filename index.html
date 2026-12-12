@@ -132,6 +132,9 @@ async function deleteLocalMedia(projectId){
 async function getAllLocalMedia(){
  const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("media","readonly"),req=tx.objectStore("media").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||Error("Could not read saved media."));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||Error("Could not read saved media."))}});
 }
+async function clearAllLocalMedia(){
+ const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("media","readwrite");tx.objectStore("media").clear();tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const err=tx.error||Error("Could not clear saved media.");db.close();reject(err)}});
+}
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||Error("Could not prepare media backup."));reader.readAsDataURL(blob)})}
 function dataURLToBlob(value,type){
  if(typeof value!=="string"||!value.startsWith("data:"+type+";base64,"))throw Error("Backup contains an invalid media file.");
@@ -230,7 +233,7 @@ document.addEventListener("click",e=>{
  const sb=e.target.closest("[data-storyboard]");if(sb){const p=projects.find(x=>String(x.id)===String(sb.dataset.storyboard));if(p){window.location.href="storyboard.html?project="+encodeURIComponent(String(p.id));}}
  const del=e.target.closest("[data-delete]");if(del){const doomed=projects.find(p=>p.id==del.dataset.delete),previous=projects;projects=projects.filter(p=>p.id!=del.dataset.delete);if(!saveProjects()){projects=previous;renderProjects();toast("Project was not removed because device storage could not be updated.");return}if(doomed)deleteLocalMedia(doomed.id).catch(()=>{});renderProjects();toast("Project removed.")}
 });
-$("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ editingProjectId=null;selectedFile=null;$("fileName").textContent="";$("createPreview").innerHTML="";$("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
+$("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ editingProjectId=null;selectedFile=null;$("fileName").textContent="";$("createPreview").innerHTML="";$("homePreview").innerHTML="";$("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
 $("homeBuild").onclick=()=>buildBrief(true);$("buildBtn").onclick=()=>buildBrief(false);
 $("homeVoice").onclick=()=>voiceInput("homePrompt");$("voiceBtn").onclick=()=>voiceInput("mainPrompt");
 $("homeUpload").onchange=e=>previewFile(e.target.files[0],"homePreview");$("mediaUpload").onchange=e=>previewFile(e.target.files[0],"createPreview");
@@ -326,7 +329,7 @@ $("importProjectsFile").onchange=async e=>{
  }catch(err){toast("Restore failed: "+err.message)}
  finally{e.target.value=""}
 };
-$("clearProjects").onclick=()=>{if(confirm("Delete all saved projects from this browser?")){const previous=projects;projects=[];if(!saveProjects()){projects=previous;renderProjects();toast("Projects were not cleared because device storage could not be updated.");return}renderProjects();toast("Saved projects cleared.")}};
+$("clearProjects").onclick=async()=>{if(confirm("Delete all saved projects from this browser?")){const previous=projects;projects=[];if(!saveProjects()){projects=previous;renderProjects();toast("Projects were not cleared because device storage could not be updated.");return}try{await clearAllLocalMedia()}catch(error){toast("Projects cleared, but some saved media may remain in device storage.");renderProjects();return}renderProjects();toast("Saved projects and their local media cleared.")}};
 $("menuToggle").onclick=()=>{const s=$("sidebar");if(innerWidth<=900){s.style.display=s.style.display==="block"?"none":"block";s.style.position="absolute";s.style.zIndex="15";s.style.width="245px";s.style.boxShadow="0 12px 30px #000"}}; 
 renderTools();renderProjects();
 </script>
