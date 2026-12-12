@@ -11,7 +11,7 @@
     {key:"ars50_character_library_v1",path:"characters.json"}
   ];
   let client=window.supabaseClient||null;
-  const timers=new Map(),running=new Map();
+  const timers=new Map(),running=new Map(),dirty=new Set();
   function getClient(){
     if(client)return client;
     if(!window.supabase||!window.supabase.createClient)throw new Error("Supabase client library is unavailable.");
@@ -24,9 +24,9 @@
     if(el)el.textContent=message;
   }
   function markDirty(key){
-    try{localStorage.setItem(key+"__cloud_updated_at",String(Date.now()))}catch(e){}
+    try{localStorage.setItem(key+"__cloud_updated_at",String(Date.now()))}catch(e){}\n    dirty.add(key);
     if(timers.has(key))clearTimeout(timers.get(key));
-    timers.set(key,setTimeout(()=>{timers.delete(key);void syncKey(key)},1400));
+    timers.set(key,setTimeout(()=>{timers.delete(key);void syncKey(key).catch(()=>{})},1400));
     setStatus("Changes saved on this device · cloud sync queued…");
   }
   async function syncKey(key){
@@ -71,7 +71,7 @@
       }else if(localText!==null){
         await uploadLocal();
       }
-    })().catch(err=>{console.error("AFRO ROOSTER cloud sync:",err);setStatus("Cloud sync paused: "+(err.message||"Please try again."))}).finally(()=>running.delete(key));
+    })().catch(err=>{console.error("AFRO ROOSTER cloud sync:",err);setStatus("Cloud sync paused: "+(err.message||"Please try again."));throw err}).finally(()=>{running.delete(key);if(dirty.has(key)){if(timers.has(key))clearTimeout(timers.get(key));timers.set(key,setTimeout(()=>{timers.delete(key);void syncKey(key).catch(()=>{})},250))}});
     running.set(key,task);
     return task;
   }
