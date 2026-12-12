@@ -253,5 +253,6 @@ $("signOutBtn").onclick=async()=>{setAuthStatus("Signing out…");const {error}=
 supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;setTimeout(()=>refreshAuthUI(),0)});
 renderTools();renderProjects();refreshAuthUI();
 </script>
+<script src="cloud-sync.js"></script>
 </body>
 </html>
