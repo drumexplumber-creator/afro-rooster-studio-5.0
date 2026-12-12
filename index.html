@@ -95,7 +95,7 @@
     <div id="authSignedIn" class="hide"><p id="authUserEmail" style="font-size:13px;color:#ddd"></p><button class="secondary" id="signOutBtn">Sign out</button></div>
     <p id="authStatus" class="notice">Connecting to Supabase…</p>
   </div>
-  <div class="panel"><h3>Brand identity</h3><p class="sub">AFRO ROOSTER STUDIO 5.0 · Create. Crow Loud. Go Viral.</p><p style="font-size:13px;color:#bbb">Your original AFRO ROOSTER CREATIVE artwork is embedded in the studio branding and has been preserved unchanged.</p><h3 style="margin-top:20px">Your project data</h3><p class="sub">When signed in, your projects are saved to your private Supabase account. Signed-out drafts remain on this device.</p><div class="button-row"><button class="secondary" id="exportAll">Export all projects</button><button class="secondary" id="importProjectsBtn">Restore project backup</button><input id="importProjectsFile" type="file" accept="application/json,.json" hidden><button class="secondary" id="clearProjects">Clear saved projects</button></div><p class="notice">Backups are downloaded to your device. Restore merges projects into this browser and keeps existing projects; it does not upload media files.</p></div>
+  <div class="panel"><h3>Brand identity</h3><p class="sub">AFRO ROOSTER STUDIO 5.0 · Create. Crow Loud. Go Viral.</p><p style="font-size:13px;color:#bbb">Your original AFRO ROOSTER CREATIVE artwork is embedded in the studio branding and has been preserved unchanged.</p><h3 style="margin-top:20px">Your project data</h3><p class="sub">When signed in, your projects are saved to your private Supabase account. Signed-out drafts remain on this device.</p><div class="button-row"><button class="primary" id="exportMaster">Export complete studio backup</button><button class="secondary" id="importMasterBtn">Restore complete studio backup</button><input id="importMasterFile" type="file" accept="application/json,.json" hidden></div><div class="button-row"><button class="secondary" id="exportAll">Export dashboard projects only</button><button class="secondary" id="importProjectsBtn">Restore dashboard projects</button><input id="importProjectsFile" type="file" accept="application/json,.json" hidden><button class="secondary" id="clearProjects">Clear saved projects</button></div><p class="notice">Complete backups include dashboard projects, storyboard scenes and character profiles with reference images. Files stay on your device. Restore merges by record ID and keeps existing records. Keep a copy somewhere safe.</p></div>
 </section>
 </main>
 </div>
@@ -247,6 +247,40 @@ $("copyBrief").onclick=async()=>{if(!lastBrief){toast("Build a brief first.");re
 $("downloadBrief").onclick=()=>lastBrief?downloadText("afro-rooster-production-brief.txt",lastBrief):toast("Build a brief first.");
 $("shareBrief").onclick=async()=>{if(!lastBrief){toast("Build a brief first.");return}if(navigator.share){try{await navigator.share({title:"Afro Rooster Studio production brief",text:lastBrief})}catch(e){}}else{try{await navigator.clipboard.writeText(lastBrief);toast("Brief copied for sharing.")}catch(e){toast("Sharing is not supported here.")}}};
 $("exportAll").onclick=()=>downloadText("afro-rooster-projects.json",JSON.stringify({version:1,exportedAt:new Date().toISOString(),projects},null,2));
+$("exportMaster").onclick=()=>{
+ try{
+  const backup={format:"afro-rooster-studio-backup",version:1,exportedAt:new Date().toISOString(),projects,storyboard:JSON.parse(localStorage.getItem("ars50_storyboard_v1")||'{"project":"","format":"Vertical 9:16 — TikTok / Reels / Shorts","idea":"","scenes":[]}'),characters:JSON.parse(localStorage.getItem("ars50_character_library_v1")||"[]")};
+  downloadText("afro-rooster-studio-complete-backup.json",JSON.stringify(backup,null,2));toast("Complete studio backup prepared.");
+ }catch(e){toast("Backup failed: "+e.message)}
+};
+$("importMasterBtn").onclick=()=>$("importMasterFile").click();
+$("importMasterFile").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>25*1024*1024)throw Error("Backup exceeds 25 MB.");
+  const b=JSON.parse(await file.text());
+  if(b?.format!=="afro-rooster-studio-backup"||b.version!==1||!Array.isArray(b.projects)||!Array.isArray(b.characters)||!b.storyboard||!Array.isArray(b.storyboard.scenes))throw Error("This is not a valid complete Afro Rooster Studio backup.");
+  if(b.projects.length>100||b.characters.length>300||b.storyboard.scenes.length>200)throw Error("Backup exceeds the supported record limits.");
+  const merge=(current,incoming)=>{const map=new Map(current.map(x=>[String(x.id),x]));for(const x of incoming){if(!x||typeof x!=="object"||!x.id)continue;const id=String(x.id);if(!map.has(id))map.set(id,x)}return [...map.values()]};
+  const oldProjects=projects.slice(),oldStory=localStorage.getItem("ars50_storyboard_v1"),oldChars=localStorage.getItem("ars50_character_library_v1");
+  const mergedProjects=merge(projects,b.projects);
+  const existingStory=JSON.parse(oldStory||'{"project":"","format":"Vertical 9:16 — TikTok / Reels / Shorts","idea":"","scenes":[]}');
+  const mergedStory={...b.storyboard,...existingStory,scenes:merge(existingStory.scenes||[],b.storyboard.scenes)};
+  const existingChars=JSON.parse(oldChars||"[]");
+  const mergedChars=merge(Array.isArray(existingChars)?existingChars:[],b.characters);
+  try{
+   localStorage.setItem("ars50_projects",JSON.stringify(mergedProjects));
+   localStorage.setItem("ars50_storyboard_v1",JSON.stringify(mergedStory));
+   localStorage.setItem("ars50_character_library_v1",JSON.stringify(mergedChars));
+  }catch(err){
+   try{localStorage.setItem("ars50_projects",JSON.stringify(oldProjects));if(oldStory===null)localStorage.removeItem("ars50_storyboard_v1");else localStorage.setItem("ars50_storyboard_v1",oldStory);if(oldChars===null)localStorage.removeItem("ars50_character_library_v1");else localStorage.setItem("ars50_character_library_v1",oldChars)}catch(rollback){}
+   throw Error("Device storage is full. No restore was completed; export current work and free space first.");
+  }
+  projects=mergedProjects;renderProjects();toast("Complete backup restored. Existing projects, scenes and characters were kept; open Storyboard and Characters to refresh them.");
+ }catch(err){toast("Restore failed: "+err.message)}
+ finally{e.target.value=""}
+};
+
 $("importProjectsBtn").onclick=()=>$("importProjectsFile").click();
 $("importProjectsFile").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
