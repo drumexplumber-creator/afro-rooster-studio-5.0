@@ -111,6 +111,38 @@ function saveProjects(){
  catch(e){toast("Device storage is full. Export a backup and remove large items.");return false;}
  return true;
 }
+const LOCAL_MEDIA_DB="ars50_local_media_v1",LOCAL_MEDIA_LIMIT=12*1024*1024;
+function openMediaDB(){
+ return new Promise((resolve,reject)=>{
+  if(!("indexedDB" in window)){reject(Error("This browser does not support local media storage."));return}
+  const request=indexedDB.open(LOCAL_MEDIA_DB,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("media"))db.createObjectStore("media",{keyPath:"projectId"})};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||Error("Could not open local media storage."));
+ });
+}
+async function getLocalMedia(projectId){
+ const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("media","readonly"),req=tx.objectStore("media").get(String(projectId));req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||Error("Could not read saved media."));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||Error("Could not read saved media."))}});
+}
+async function putLocalMedia(record){
+ const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("media","readwrite");tx.objectStore("media").put(record);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const err=tx.error||Error("Could not save media on this device.");db.close();reject(err)};tx.onabort=()=>{const err=tx.error||Error("Could not save media on this device.");db.close();reject(err)}});
+}
+async function deleteLocalMedia(projectId){
+ const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("media","readwrite");tx.objectStore("media").delete(String(projectId));tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const err=tx.error||Error("Could not remove saved media.");db.close();reject(err)}});
+}
+async function getAllLocalMedia(){
+ const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("media","readonly"),req=tx.objectStore("media").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||Error("Could not read saved media."));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||Error("Could not read saved media."))}});
+}
+function blobToDataURL(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||Error("Could not prepare media backup."));reader.readAsDataURL(blob)})}
+function dataURLToBlob(value,type){
+ if(typeof value!=="string"||!value.startsWith("data:"+type+";base64,"))throw Error("Backup contains an invalid media file.");
+ const raw=atob(value.slice(value.indexOf(",")+1));if(raw.length>LOCAL_MEDIA_LIMIT)throw Error("A backed-up media file exceeds the 12 MB limit.");
+ const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return new Blob([bytes],{type});
+}
+async function restoreMediaRecords(records){
+ if(!records.length)return;
+ const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("media","readwrite"),store=tx.objectStore("media");for(const item of records)store.put(item);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const err=tx.error||Error("Could not restore media files.");db.close();reject(err)};tx.onabort=()=>{const err=tx.error||Error("Could not restore media files.");db.close();reject(err)}});
+}
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display="none",2400)}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderTools(){
@@ -126,7 +158,7 @@ function chooseTool(id){
  $("toolSelect").value=id;showPage("create");
  const t=tools.find(x=>x.id===id);$("mainPrompt").placeholder=`Describe your ${t.name.toLowerCase()} idea, style, characters, setting and intended audience...`;
 }
-function buildBrief(fromHome=false){
+async function buildBrief(fromHome=false){
  const name=(fromHome?"":$("projectName").value.trim())||"Untitled creative project";
  const toolId=fromHome?"video":$("toolSelect").value;
  const t=tools.find(x=>x.id===toolId)||tools[0];
@@ -147,6 +179,14 @@ function buildBrief(fromHome=false){
   projects=previousProjects;editingProjectId=previousEditingProjectId;
   renderProjects();toast("Could not save this brief. Your previous projects were kept; free device storage and try again.");return;
  }
+ if(selectedFile){
+  if(selectedFile.size>LOCAL_MEDIA_LIMIT){
+   projects=previousProjects;editingProjectId=previousEditingProjectId;saveProjects();renderProjects();
+   toast("Reference media must be 12 MB or smaller to save locally. Choose a smaller file.");return;
+  }
+  try{await putLocalMedia({projectId:String(item.id),name:selectedFile.name||"reference-media",type:selectedFile.type||"application/octet-stream",size:selectedFile.size,lastModified:selectedFile.lastModified||Date.now(),blob:selectedFile,updatedAt:new Date().toISOString()})}
+  catch(error){projects=previousProjects;editingProjectId=previousEditingProjectId;saveProjects();renderProjects();toast("Media could not be saved on this device. Your previous project was kept.");return}
+ }
  lastBrief=brief;renderProjects();
  if(!fromHome){$("briefOutput").textContent=brief;$("briefOutput").style.whiteSpace="pre-wrap"}
  toast("Production brief saved to My Projects.");
@@ -159,14 +199,20 @@ function renderProjects(){
  $("allProjects").innerHTML=filtered.length?filtered.map(projectCard).join():'<div class="empty">No saved projects yet. Start creating to build your project library.</div>';
  $("recentProjects").innerHTML=projects.length?projects.slice(0,3).map(projectCard).join():'<div class="empty">Your recent projects will appear here.</div>';
 }
-function openProject(id){const p=projects.find(x=>String(x.id)===String(id));if(!p)return;editingProjectId=p.id;lastBrief=p.brief;$("projectName").value=p.name;$("toolSelect").value=p.toolId;$("mainPrompt").value=p.prompt;$("formatSelect").value=p.format;$("briefOutput").textContent=p.brief;$("briefOutput").style.whiteSpace="pre-wrap";showPage("create")}
+async function openProject(id){
+ const p=projects.find(x=>String(x.id)===String(id));if(!p)return;
+ editingProjectId=p.id;lastBrief=p.brief;$("projectName").value=p.name;$("toolSelect").value=p.toolId;$("mainPrompt").value=p.prompt;$("formatSelect").value=p.format;$("briefOutput").textContent=p.brief;$("briefOutput").style.whiteSpace="pre-wrap";showPage("create");
+ selectedFile=null;$("createPreview").innerHTML="";$("fileName").textContent="";
+ try{const saved=await getLocalMedia(p.id);if(saved?.blob){const file=new File([saved.blob],saved.name||"reference-media",{type:saved.type||saved.blob.type||"application/octet-stream",lastModified:saved.lastModified||Date.now()});previewFile(file,"createPreview")}}
+ catch(error){toast("Project opened, but its local reference media could not be loaded on this device.")}
+}
 function previewFile(file,targetId){
  if(!file)return;selectedFile=file;$("fileName").textContent=file.name;
  const target=$(targetId);const url=URL.createObjectURL(file);
  if(file.type.startsWith("image/"))target.innerHTML=`<img src="${url}" alt="Uploaded preview">`;
  else if(file.type.startsWith("video/"))target.innerHTML=`<video src="${url}" controls playsinline></video>`;
  else target.innerHTML=`<div class="preview-placeholder"><div class="big">♫</div><b>${escapeHTML(file.name)}</b><div class="preview-caption">Audio reference selected.</div></div>`;
- // Reference media uploads only after the user saves a project.
+ // The selected file is persisted with its project when the production brief is saved.
 }
 function voiceInput(targetId){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -182,9 +228,9 @@ document.addEventListener("click",e=>{
  const tool=e.target.closest("[data-tool]");if(tool)chooseTool(tool.dataset.tool);
  const op=e.target.closest("[data-open]");if(op)openProject(op.dataset.open);
  const sb=e.target.closest("[data-storyboard]");if(sb){const p=projects.find(x=>String(x.id)===String(sb.dataset.storyboard));if(p){window.location.href="storyboard.html?project="+encodeURIComponent(String(p.id));}}
- const del=e.target.closest("[data-delete]");if(del){const doomed=projects.find(p=>p.id==del.dataset.delete),previous=projects;projects=projects.filter(p=>p.id!=del.dataset.delete);if(!saveProjects()){projects=previous;renderProjects();toast("Project was not removed because device storage could not be updated.");return}renderProjects();toast("Project removed.")}
+ const del=e.target.closest("[data-delete]");if(del){const doomed=projects.find(p=>p.id==del.dataset.delete),previous=projects;projects=projects.filter(p=>p.id!=del.dataset.delete);if(!saveProjects()){projects=previous;renderProjects();toast("Project was not removed because device storage could not be updated.");return}if(doomed)deleteLocalMedia(doomed.id).catch(()=>{});renderProjects();toast("Project removed.")}
 });
-$("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ editingProjectId=null;$("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
+$("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ editingProjectId=null;selectedFile=null;$("fileName").textContent="";$("createPreview").innerHTML="";$("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
 $("homeBuild").onclick=()=>buildBrief(true);$("buildBtn").onclick=()=>buildBrief(false);
 $("homeVoice").onclick=()=>voiceInput("homePrompt");$("voiceBtn").onclick=()=>voiceInput("mainPrompt");
 $("homeUpload").onchange=e=>previewFile(e.target.files[0],"homePreview");$("mediaUpload").onchange=e=>previewFile(e.target.files[0],"createPreview");
@@ -195,7 +241,7 @@ $("copyBrief").onclick=async()=>{if(!lastBrief){toast("Build a brief first.");re
 $("downloadBrief").onclick=()=>lastBrief?downloadText("afro-rooster-production-brief.txt",lastBrief):toast("Build a brief first.");
 $("shareBrief").onclick=async()=>{if(!lastBrief){toast("Build a brief first.");return}if(navigator.share){try{await navigator.share({title:"Afro Rooster Studio production brief",text:lastBrief})}catch(e){}}else{try{await navigator.clipboard.writeText(lastBrief);toast("Brief copied for sharing.")}catch(e){toast("Sharing is not supported here.")}}};
 $("exportAll").onclick=()=>downloadText("afro-rooster-projects.json",JSON.stringify({version:1,exportedAt:new Date().toISOString(),projects},null,2));
-$("exportMaster").onclick=()=>{
+$("exportMaster").onclick=async()=>{
  try{
   const projectStoryboards=[];
   for(let i=0;i<localStorage.length;i++){
@@ -203,8 +249,11 @@ $("exportMaster").onclick=()=>{
    if(!key||!key.startsWith("ars50_storyboard_project_"))continue;
    try{const value=JSON.parse(localStorage.getItem(key)||"null");if(value&&Array.isArray(value.scenes))projectStoryboards.push({key,storyboard:value})}catch(error){console.warn("Skipped an unreadable project storyboard during backup:",key,error)}
   }
-  const backup={format:"afro-rooster-studio-backup",version:1,exportedAt:new Date().toISOString(),projects,storyboard:JSON.parse(localStorage.getItem("ars50_storyboard_v1")||'{"project":"","format":"Vertical 9:16 — TikTok / Reels / Shorts","idea":"","scenes":[]}'),projectStoryboards,characters:JSON.parse(localStorage.getItem("ars50_character_library_v1")||"[]")};
-  const payload=JSON.stringify(backup,null,2);if(new Blob([payload]).size>25*1024*1024)throw Error("Complete backup exceeds the 25 MB restore limit. Export project and character backups separately.");downloadText("afro-rooster-studio-complete-backup.json",payload);toast("Complete studio backup prepared, including project storyboards.");
+  const localMedia=await getAllLocalMedia(),projectIds=new Set(projects.map(p=>String(p.id)));
+  const media=[];
+  for(const item of localMedia){if(!projectIds.has(String(item.projectId))||!item.blob)continue;media.push({projectId:String(item.projectId),name:item.name,type:item.type,size:item.size,lastModified:item.lastModified,dataUrl:await blobToDataURL(item.blob)})}
+  const backup={format:"afro-rooster-studio-backup",version:2,exportedAt:new Date().toISOString(),projects,storyboard:JSON.parse(localStorage.getItem("ars50_storyboard_v1")||'{"project":"","format":"Vertical 9:16 — TikTok / Reels / Shorts","idea":"","scenes":[]}'),projectStoryboards,characters:JSON.parse(localStorage.getItem("ars50_character_library_v1")||"[]"),media};
+  const payload=JSON.stringify(backup,null,2);if(new Blob([payload]).size>25*1024*1024)throw Error("Complete backup with media exceeds the 25 MB limit. Remove or reduce large reference videos, then export again.");downloadText("afro-rooster-studio-complete-backup.json",payload);toast("Complete backup prepared with saved project media and storyboards.");
  }catch(e){toast("Backup failed: "+e.message)}
 };
 $("importMasterBtn").onclick=()=>$("importMasterFile").click();
@@ -213,13 +262,18 @@ $("importMasterFile").onchange=async e=>{
  try{
   if(file.size>25*1024*1024)throw Error("Backup exceeds 25 MB.");
   const b=JSON.parse(await file.text());
-  if(b?.format!=="afro-rooster-studio-backup"||b.version!==1||!Array.isArray(b.projects)||!Array.isArray(b.characters)||!b.storyboard||!Array.isArray(b.storyboard.scenes))throw Error("This is not a valid complete Afro Rooster Studio backup.");
+  if(b?.format!=="afro-rooster-studio-backup"||![1,2].includes(b.version)||!Array.isArray(b.projects)||!Array.isArray(b.characters)||!b.storyboard||!Array.isArray(b.storyboard.scenes))throw Error("This is not a valid complete Afro Rooster Studio backup.");
+  const incomingMedia=b.media??[];
+  if(!Array.isArray(incomingMedia)||incomingMedia.length>100||incomingMedia.some(x=>!x||typeof x.projectId!=="string"||x.projectId.length>100||typeof x.name!=="string"||x.name.length>255||typeof x.type!=="string"||x.type.length>120||!Number.isFinite(x.size)||x.size<0||x.size>LOCAL_MEDIA_LIMIT||typeof x.dataUrl!=="string"))throw Error("The backup contains invalid or oversized reference media.");
   if(b.projects.length>100||b.characters.length>300||b.storyboard.scenes.length>200)throw Error("Backup exceeds the supported record limits.");
   const projectStoryboardBackups=b.projectStoryboards??[];
   if(!Array.isArray(projectStoryboardBackups)||projectStoryboardBackups.length>100||projectStoryboardBackups.some(x=>!x||typeof x.key!=="string"||!x.key.startsWith("ars50_storyboard_project_")||x.key.length>160||!x.storyboard||!Array.isArray(x.storyboard.scenes)||x.storyboard.scenes.length>200))throw Error("The backup contains invalid project storyboard data.");
   const merge=(current,incoming)=>{const map=new Map(current.filter(x=>x&&typeof x==="object"&&x.id).map(x=>[String(x.id),x]));for(const x of incoming){if(!x||typeof x!=="object"||!x.id)continue;const id=String(x.id);if(!map.has(id))map.set(id,x)}return [...map.values()]};
   const oldProjects=projects.slice(),oldStory=localStorage.getItem("ars50_storyboard_v1"),oldChars=localStorage.getItem("ars50_character_library_v1"),oldProjectStates=new Map();
+  const existingProjectIds=new Set(projects.map(p=>String(p.id)));
   const mergedProjects=merge(projects,b.projects);
+  const newProjectIds=new Set(mergedProjects.filter(p=>!existingProjectIds.has(String(p.id))).map(p=>String(p.id)));
+  const mediaToRestore=incomingMedia.filter(x=>newProjectIds.has(String(x.projectId))).map(x=>({projectId:String(x.projectId),name:x.name,type:x.type,size:x.size,lastModified:Number(x.lastModified)||Date.now(),blob:dataURLToBlob(x.dataUrl,x.type),updatedAt:new Date().toISOString()}));
   const existingStory=JSON.parse(oldStory||'{"project":"","format":"Vertical 9:16 — TikTok / Reels / Shorts","idea":"","scenes":[]}');
   const mergedStory={...b.storyboard,...existingStory,scenes:merge(Array.isArray(existingStory.scenes)?existingStory.scenes:[],b.storyboard.scenes)};
   const existingChars=JSON.parse(oldChars||"[]");
@@ -234,11 +288,12 @@ $("importMasterFile").onchange=async e=>{
    localStorage.setItem("ars50_storyboard_v1",JSON.stringify(mergedStory));
    localStorage.setItem("ars50_character_library_v1",JSON.stringify(mergedChars));
    for(const entry of projectStoryboardUpdates)localStorage.setItem(entry.key,JSON.stringify(entry.value));
+   await restoreMediaRecords(mediaToRestore);
   }catch(err){
    try{localStorage.setItem("ars50_projects",JSON.stringify(oldProjects));if(oldStory===null)localStorage.removeItem("ars50_storyboard_v1");else localStorage.setItem("ars50_storyboard_v1",oldStory);if(oldChars===null)localStorage.removeItem("ars50_character_library_v1");else localStorage.setItem("ars50_character_library_v1",oldChars);for(const [key,value] of oldProjectStates){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}}catch(rollback){}
    throw Error("Device storage is full. No restore was completed; export current work and free space first.");
   }
-  projects=mergedProjects;renderProjects();toast("Complete backup restored, including project storyboards. Existing projects, scenes and characters were kept; open Storyboard and Characters to refresh them.");
+  projects=mergedProjects;renderProjects();toast("Complete backup restored with saved reference media and storyboards. Existing local projects were kept; open Storyboard and Characters to refresh them.");
  }catch(err){toast("Restore failed: "+err.message)}
  finally{e.target.value=""}
 };
