@@ -30,7 +30,8 @@
 <script>
 const $=id=>document.getElementById(id),KEY="ars50_storyboard_v1";
 let state={project:"",format:$("format").value,idea:"",scenes:[]},selected=null;
-function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function cleanScene(s,i){return {id:"s"+String(i+1)+"-"+Math.random().toString(36).slice(2,9),title:String(s?.title||"Scene "+(i+1)).slice(0,120),duration:Math.max(1,Math.min(600,Math.round(Number(s?.duration)||5))),visual:String(s?.visual||"").slice(0,5000),dialogue:String(s?.dialogue||"").slice(0,5000),narration:String(s?.narration||"").slice(0,5000),onscreen:String(s?.onscreen||"").slice(0,500)}}
 function save(){state.project=$("project").value;state.format=$("format").value;state.idea=$("idea").value;try{localStorage.setItem(KEY,JSON.stringify(state));$("saveStatus").textContent="Saved on this device · "+new Date().toLocaleTimeString()}catch(e){$("saveStatus").textContent="Could not save locally. Export a backup."}}
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&Array.isArray(v.scenes))state={...state,...v}}catch(e){}$("project").value=state.project;$("format").value=state.format;$("idea").value=state.idea;render()}
 function time(n){return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")}
@@ -49,6 +50,6 @@ function plan(){return "AFRO ROOSTER STUDIO — STORYBOARD\nProject: "+state.pro
 function download(name,content,type){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $("exportTxt").onclick=()=>download((state.project||"afro-rooster-storyboard").replace(/[^a-z0-9-_]+/gi,"-")+".txt",plan(),"text/plain");
 $("exportJson").onclick=()=>download("afro-rooster-storyboard.json",JSON.stringify(state,null,2),"application/json");
-$("importBtn").onclick=()=>$("importJson").click();$("importJson").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v.scenes))throw Error("Invalid storyboard");state={...state,...v};selected=null;$("project").value=state.project;$("format").value=state.format;$("idea").value=state.idea;render();$("saveStatus").textContent="Backup imported and saved."}catch(err){$("saveStatus").textContent="Import failed: "+err.message}e.target.value=""};
+$("importBtn").onclick=()=>$("importJson").click();$("importJson").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||!Array.isArray(v.scenes)||v.scenes.length>200)throw Error("Invalid storyboard or more than 200 scenes");state={project:String(v.project||"").slice(0,160),format:["Vertical 9:16 — TikTok / Reels / Shorts","Landscape 16:9 — YouTube","Square 1:1 — Social"].includes(v.format)?v.format:"Vertical 9:16 — TikTok / Reels / Shorts",idea:String(v.idea||"").slice(0,10000),scenes:v.scenes.map(cleanScene)};selected=null;$("project").value=state.project;$("format").value=state.format;$("idea").value=state.idea;render();$("saveStatus").textContent="Backup imported and saved."}catch(err){$("saveStatus").textContent="Import failed: "+err.message}e.target.value=""};
 load();
 </script></body></html>
