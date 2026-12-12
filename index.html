@@ -154,8 +154,14 @@ async function loadCloudProjects(){
  setAuthStatus("Loading your private projects…");
  const {data,error}=await supabaseClient.from("studio_projects").select("id,title,tool,prompt,platform,idea,output,media_paths,status,created_at").order("created_at",{ascending:false});
  if(error){setAuthStatus("Could not load projects: "+error.message);return}
- projects=(data||[]).map(r=>({id:r.id,cloud_id:r.id,name:r.title,tool:r.tool,toolId:(tools.find(t=>t.name===r.tool)||{}).id||"video",prompt:r.prompt||r.idea||"",format:r.platform||"Not specified",media_paths:Array.isArray(r.media_paths)?r.media_paths:[],media_path:Array.isArray(r.media_paths)?(r.media_paths[0]||null):null,created:r.created_at?new Date(r.created_at).toLocaleString():"",brief:r.output||`AFRO ROOSTER STUDIO 5.0 — PRODUCTION BRIEF\n\nProject: ${r.title}\nTool: ${r.tool}\n\nCREATIVE DIRECTION\n${r.prompt||r.idea||""}`}));
- localStorage.setItem("ars50_projects",JSON.stringify(projects));renderProjects();setAuthStatus("Signed in. Your private projects are synced.");
+ const localProjects=projects.slice();
+ const cloudProjects=(data||[]).map(r=>({id:r.id,cloud_id:r.id,name:r.title,tool:r.tool,toolId:(tools.find(t=>t.name===r.tool)||{}).id||"video",prompt:r.prompt||r.idea||"",format:r.platform||"Not specified",media_paths:Array.isArray(r.media_paths)?r.media_paths:[],media_path:Array.isArray(r.media_paths)?(r.media_paths[0]||null):null,created:r.created_at?new Date(r.created_at).toLocaleString():"",brief:r.output||`AFRO ROOSTER STUDIO 5.0 — PRODUCTION BRIEF\n\nProject: ${r.title}\nTool: ${r.tool}\n\nCREATIVE DIRECTION\n${r.prompt||r.idea||""}`}));
+ const cloudIds=new Set(cloudProjects.map(p=>String(p.cloud_id)));
+ const localOnly=localProjects.filter(p=>!p.cloud_id||!cloudIds.has(String(p.cloud_id)));
+ projects=[...cloudProjects,...localOnly];
+ localStorage.setItem("ars50_projects",JSON.stringify(projects));renderProjects();
+ if(localOnly.length){setAuthStatus("Restoring your device projects to your private cloud…");await syncProjectsToCloud()}
+ else setAuthStatus("Signed in. Your private projects are synced.");
 }
 function setAuthStatus(message){const el=$("authStatus");if(el)el.textContent=message}
 async function refreshAuthUI(){
