@@ -120,7 +120,7 @@ const tools=[
  {id:"voice",name:"Voice Studio",icon:"◉",desc:"Prepare narration and voice"}
 ];
 const $=id=>document.getElementById(id);
-let projects=loadProjects(),lastBrief="",selectedFile=null;
+let projects=loadProjects(),lastBrief="",selectedFile=null,editingProjectId=null;
 function loadProjects(){try{return JSON.parse(localStorage.getItem("ars50_projects")||"[]")}catch(e){return []}}
 function saveProjects(){
  try{localStorage.setItem("ars50_projects",JSON.stringify(projects));}
@@ -199,8 +199,11 @@ function buildBrief(fromHome=false){
  const date=new Date().toLocaleString();
  const brief=`AFRO ROOSTER STUDIO 5.0 — PRODUCTION BRIEF\n\nProject: ${name}\nTool: ${t.name}\nFormat: ${format}\nCreated: ${date}\n\nCREATIVE DIRECTION\n${prompt}\n\nSUGGESTED WORKFLOW\n1. Confirm the objective, audience and key message.\n2. Develop the script, visual direction or prompt.\n3. Break the idea into scenes or production steps.\n4. Prepare required characters, reference assets, voice and music.\n5. Review the result and export for the intended platform.\n\nNOTE\nThis is a saved production brief, not a generated video or image. Connect an AI media-generation service to enable automated generation.`;
  lastBrief=brief;
- const item={id:Date.now(),name,tool:t.name,toolId,prompt,format,brief,created:date};
- projects.unshift(item);projects=projects.slice(0,100);pendingMediaProjectId=item.id;saveProjects();renderProjects();
+ const existing=!fromHome&&editingProjectId?projects.find(p=>String(p.id)===String(editingProjectId)):null;
+ const item={...(existing||{}),id:existing?.id??Date.now(),name,tool:t.name,toolId,prompt,format,brief,created:existing?.created||date,updated:date};
+ if(existing)projects=projects.map(p=>String(p.id)===String(existing.id)?item:p);
+ else projects.unshift(item);
+ projects=projects.slice(0,100);editingProjectId=item.id;pendingMediaProjectId=item.id;saveProjects();renderProjects();
  if(!fromHome){$("briefOutput").textContent=brief;$("briefOutput").style.whiteSpace="pre-wrap"}
  toast("Production brief saved to My Projects.");
  if(fromHome)showPage("projects");
@@ -212,7 +215,7 @@ function renderProjects(){
  $("allProjects").innerHTML=filtered.length?filtered.map(projectCard).join():'<div class="empty">No saved projects yet. Start creating to build your project library.</div>';
  $("recentProjects").innerHTML=projects.length?projects.slice(0,3).map(projectCard).join():'<div class="empty">Your recent projects will appear here.</div>';
 }
-function openProject(id){const p=projects.find(x=>x.id==id);if(!p)return;lastBrief=p.brief;$("projectName").value=p.name;$("toolSelect").value=p.toolId;$("mainPrompt").value=p.prompt;$("formatSelect").value=p.format;$("briefOutput").textContent=p.brief;$("briefOutput").style.whiteSpace="pre-wrap";showPage("create")}
+function openProject(id){const p=projects.find(x=>String(x.id)===String(id));if(!p)return;editingProjectId=p.id;lastBrief=p.brief;$("projectName").value=p.name;$("toolSelect").value=p.toolId;$("mainPrompt").value=p.prompt;$("formatSelect").value=p.format;$("briefOutput").textContent=p.brief;$("briefOutput").style.whiteSpace="pre-wrap";showPage("create")}
 function previewFile(file,targetId){
  if(!file)return;selectedFile=file;$("fileName").textContent=file.name;
  const target=$(targetId);const url=URL.createObjectURL(file);
@@ -236,7 +239,7 @@ document.addEventListener("click",e=>{
  const op=e.target.closest("[data-open]");if(op)openProject(op.dataset.open);
  const del=e.target.closest("[data-delete]");if(del){const doomed=projects.find(p=>p.id==del.dataset.delete);projects=projects.filter(p=>p.id!=del.dataset.delete);saveProjects();if(currentUser&&doomed?.cloud_id)supabaseClient.from("studio_projects").delete().eq("id",doomed.cloud_id).then(({error})=>{if(error)setAuthStatus("Cloud delete failed: "+error.message)});renderProjects();toast("Project removed.")}
 });
-$("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ $("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
+$("heroCreate").onclick=()=>showPage("create");$("heroProjects").onclick=()=>showPage("projects");$("seeAll").onclick=()=>showPage("projects");$("newProject").onclick=()=>{ editingProjectId=null;$("projectName").value="";$("mainPrompt").value="";$("briefOutput").textContent="Your production brief will appear here after you build it.";showPage("create")};$("newProjectTop").onclick=$("newProject").onclick;
 $("homeBuild").onclick=()=>buildBrief(true);$("buildBtn").onclick=()=>buildBrief(false);
 $("homeVoice").onclick=()=>voiceInput("homePrompt");$("voiceBtn").onclick=()=>voiceInput("mainPrompt");
 $("homeUpload").onchange=e=>previewFile(e.target.files[0],"homePreview");$("mediaUpload").onchange=e=>previewFile(e.target.files[0],"createPreview");
