@@ -50,6 +50,8 @@ jobs:
         run: npm run prepare:web
       - name: Generate Android project
         run: npx cap add android
+      - name: Apply original Afro Rooster launcher branding
+        run: node scripts/apply-android-branding.mjs
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Verify permanent application ID and target SDK
