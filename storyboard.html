@@ -60,7 +60,20 @@ function plan(){return "AFRO ROOSTER STUDIO — STORYBOARD\nProject: "+state.pro
 function productionPack(){const people=getCharacters(),used=[...new Set(state.scenes.flatMap(x=>x.characterIds||[]))].map(id=>people.find(p=>p.id===id)).filter(Boolean);const cast=used.length?used.map(p=>"CHARACTER: "+p.name+"\nRole: "+(p.role||"Not specified")+"\nAge: "+(p.age||"Not specified")+"\nAppearance: "+(p.appearance||"Not specified")+"\nWardrobe: "+(p.wardrobe||"Not specified")+"\nPersonality: "+(p.personality||"Not specified")+"\nVoice: "+(p.voice||"Not specified")).join("\n\n"):"No saved character profiles assigned.";return "AFRO ROOSTER STUDIO 5.0 — COMPLETE PRODUCTION PACK\n\n"+plan()+"\n\nCHARACTER CONTINUITY\n"+cast+"\n\nPRODUCTION CHECKLIST\n[ ] Confirm script, dialogue and narration\n[ ] Confirm character appearance and wardrobe references\n[ ] Prepare locations, props and visual references\n[ ] Record or generate voice-over and dialogue\n[ ] Create or capture each scene\n[ ] Edit scenes to the planned runtime and format\n[ ] Review subtitles, sound and continuity\n[ ] Export and review platform-ready versions\n\nDELIVERY NOTES\nThis pack is a production document. It does not generate or render video, audio or images. Media generation and final editing must be completed with suitable production tools."; }
 function srtTime(seconds){const ms=Math.round(seconds*1000),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000),mill=ms%1000;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")+","+String(mill).padStart(3,"0")}
 function subtitles(){let cursor=0,index=1;const entries=[];for(const scene of state.scenes){const duration=Math.max(1,Number(scene.duration)||5);const text=[scene.dialogue,scene.narration,scene.onscreen].map(x=>String(x||"").trim()).filter(Boolean).join("\n");if(text)entries.push(index+++"\n"+srtTime(cursor)+" --> "+srtTime(cursor+duration)+"\n"+text);cursor+=duration}return entries.join("\n\n")}
-function download(name,content,type){const status=$("exportStatus"),a=document.createElement("a"),u=URL.createObjectURL(new Blob([content],{type}));try{a.href=u;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);setTimeout(()=>URL.revokeObjectURL(u),60000);if(status)status.textContent="Download requested: "+name+". Check your Downloads folder."}catch(e){a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(status)status.textContent="Download could not start: "+e.message;throw e}}
+async function deliverStoryboardFile(name,blob,status){
+ if(window.Capacitor?.isNativePlatform?.()){
+  try{
+   const Filesystem=window.Capacitor.registerPlugin("Filesystem"),Share=window.Capacitor.registerPlugin("Share");
+   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Could not read exported file."));reader.readAsDataURL(blob)});
+   const saved=await Filesystem.writeFile({path:name,data,directory:"CACHE"});
+   await Share.share({title:name,text:"Choose Files or another destination to save this Afro Rooster Studio export.",url:saved.uri,dialogTitle:"Save exported file"});
+   if(status)status.textContent="Export ready. Choose Files in the share menu to save it to Downloads or another folder.";
+  }catch(e){if(status)status.textContent="Android could not open the save/share menu: "+(e?.message||"Unknown error")+". Your storyboard remains saved on this device."}
+  return;
+ }
+ const u=URL.createObjectURL(blob),a=document.createElement("a");try{a.href=u;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);setTimeout(()=>URL.revokeObjectURL(u),60000);if(status)status.textContent="Download requested: "+name+". Check your Downloads folder."}catch(e){a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(status)status.textContent="Download could not start: "+e.message;throw e}
+}
+function download(name,content,type){return deliverStoryboardFile(name,new Blob([content],{type}),$("exportStatus"))}
 $("exportTxt").onclick=()=>download((state.project||"afro-rooster-storyboard").replace(/[^a-z0-9-_]+/gi,"-")+".txt",plan(),"text/plain");
 $("exportPack").onclick=()=>download((state.project||"afro-rooster-production").replace(/[^a-z0-9-_]+/gi,"-")+"-production-pack.txt",productionPack(),"text/plain");
 $("exportJson").onclick=()=>download("afro-rooster-storyboard.json",JSON.stringify(state,null,2),"application/json");
@@ -102,10 +115,9 @@ async function renderAnimatic(){
  recorder.onerror=()=>{status.textContent="The browser stopped the render unexpectedly. Try a shorter storyboard.";button.disabled=false;stream.getTracks().forEach(t=>t.stop())};
  recorder.onstop=()=>{
   stream.getTracks().forEach(t=>t.stop());button.disabled=false;
-  const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download=(state.project||"afro-rooster-animatic").replace(/[^a-z0-9-_]+/gi,"-")+".webm";a.click();
-  status.textContent="Render complete · "+(blob.size/1024/1024).toFixed(1)+" MB · silent WebM downloaded.";
-  setTimeout(()=>URL.revokeObjectURL(url),60000)
+  const blob=new Blob(chunks,{type:mime}),name=(state.project||"afro-rooster-animatic").replace(/[^a-z0-9-_]+/gi,"-")+".webm";
+  status.textContent="Render complete · "+(blob.size/1024/1024).toFixed(1)+" MB · preparing file…";
+  deliverStoryboardFile(name,blob,status);
  };
  function wrap(text,x,y,maxWidth,lineHeight,maxLines,font){
   ctx.font=font;const words=String(text||"").split(/\s+/);let line="",count=0;
