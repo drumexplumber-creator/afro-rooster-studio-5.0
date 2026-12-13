@@ -1,15 +1,10 @@
-import { build } from "esbuild";
+import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
 const output = path.join(root, "www");
-await build({
-  entryPoints: [path.join(root, "scripts/native-bridge.js")],
-  outfile: path.join(output, "native-bridge.js"),
-  bundle: true,
-  platform: "browser",
-  format: "iife",
-  target: ["es2020"],
-  minify: true,
-});
-console.log("Bundled Capacitor Filesystem and Share plugins for the Android WebView.");
+fs.copyFileSync(
+  path.join(root, "scripts/native-bridge.js"),
+  path.join(output, "native-bridge.js"),
+);
+console.log("Prepared Capacitor native plugin proxy bridge for the Android WebView.");
