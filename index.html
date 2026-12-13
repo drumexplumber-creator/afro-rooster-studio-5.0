@@ -231,7 +231,7 @@ function voiceInput(targetId){
 async function deliverStudioFile(filename,blob){
  if(window.Capacitor?.isNativePlatform?.()){
   try{
-   const Filesystem=window.Capacitor.registerPlugin("Filesystem"),Share=window.Capacitor.registerPlugin("Share");
+   const native=window.AfroRoosterNative;if(!native?.Filesystem||!native?.Share)throw new Error("Native export plugins are not loaded. Please update the app.");const {Filesystem,Share}=native;
    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Could not read exported file."));reader.readAsDataURL(blob)});
    const saved=await Filesystem.writeFile({path:filename,data,directory:"CACHE"});
    await Share.share({title:filename,text:"Choose Files or another destination to save this Afro Rooster Studio export.",url:saved.uri,dialogTitle:"Save exported file"});
@@ -349,5 +349,5 @@ $("clearProjects").onclick=async()=>{if(confirm("Delete all saved projects from 
 $("menuToggle").onclick=()=>{const s=$("sidebar");if(innerWidth<=900){s.style.display=s.style.display==="block"?"none":"block";s.style.position="absolute";s.style.zIndex="15";s.style.width="245px";s.style.boxShadow="0 12px 30px #000"}}; 
 renderTools();renderProjects();
 </script>
-</body>
+<script type="module">if(window.Capacitor?.isNativePlatform?.())await import("./native-bridge.js");</script>\n</body>
 </html>
