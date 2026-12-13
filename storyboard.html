@@ -151,4 +151,4 @@ async function renderAnimatic(){
 }
 $("renderVideo").onclick=renderAnimatic;
 load();
-</script><script type="module">if(window.Capacitor?.isNativePlatform?.())await import("./native-bridge.js");</script>\n</body></html>
+</script><script type="module">if(window.Capacitor?.isNativePlatform?.())import("./native-bridge.js").catch(error=>console.error("Native export bridge failed to load:",error));</script>\n</body></html>
