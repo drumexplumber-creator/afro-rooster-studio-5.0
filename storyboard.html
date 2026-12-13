@@ -63,7 +63,7 @@ function subtitles(){let cursor=0,index=1;const entries=[];for(const scene of st
 async function deliverStoryboardFile(name,blob,status){
  if(window.Capacitor?.isNativePlatform?.()){
   try{
-   const Filesystem=window.Capacitor.registerPlugin("Filesystem"),Share=window.Capacitor.registerPlugin("Share");
+   const native=window.AfroRoosterNative;if(!native?.Filesystem||!native?.Share)throw new Error("Native export plugins are not loaded. Please update the app.");const {Filesystem,Share}=native;
    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Could not read exported file."));reader.readAsDataURL(blob)});
    const saved=await Filesystem.writeFile({path:name,data,directory:"CACHE"});
    await Share.share({title:name,text:"Choose Files or another destination to save this Afro Rooster Studio export.",url:saved.uri,dialogTitle:"Save exported file"});
@@ -151,4 +151,4 @@ async function renderAnimatic(){
 }
 $("renderVideo").onclick=renderAnimatic;
 load();
-</script></body></html>
+</script><script type="module">if(window.Capacitor?.isNativePlatform?.())await import("./native-bridge.js");</script>\n</body></html>
