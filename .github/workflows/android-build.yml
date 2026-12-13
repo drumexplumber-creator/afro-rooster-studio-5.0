@@ -52,6 +52,25 @@ jobs:
         run: npx cap add android
       - name: Apply original Afro Rooster launcher branding
         run: node scripts/apply-android-branding.mjs
+      - name: Configure a side-by-side preview APK
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const gradlePath = "android/app/build.gradle";
+          let gradle = fs.readFileSync(gradlePath, "utf8");
+          if (!/buildTypes\\s*\\{/.test(gradle)) throw new Error("Android buildTypes block not found.");
+          if (!/applicationIdSuffix\\s+["']\\.preview["']/.test(gradle)) {
+            gradle = gradle.replace(/buildTypes\\s*\\{/, match => match + '\\n        debug { applicationIdSuffix ".preview" }');
+          }
+          fs.writeFileSync(gradlePath, gradle);
+          const stringsPath = "android/app/src/main/res/values/strings.xml";
+          if (fs.existsSync(stringsPath)) {
+            let strings = fs.readFileSync(stringsPath, "utf8");
+            strings = strings.replace(/(<string\\s+name=["']app_name["']>)[^<]*(<\\/string>)/, "$1Afro Rooster Studio Preview$2");
+            fs.writeFileSync(stringsPath, strings);
+          }
+          console.log("Debug APK will install as com.afrorooster.studio.preview; release remains com.afrorooster.studio.");
+          NODE
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Verify permanent application ID and target SDK
