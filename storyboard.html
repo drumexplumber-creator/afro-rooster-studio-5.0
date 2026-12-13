@@ -66,7 +66,7 @@ async function deliverStoryboardFile(name,blob,status){
    const native=window.AfroRoosterNative;if(!native?.Filesystem||!native?.Share)throw new Error("Native export plugins are not loaded. Please update the app.");const {Filesystem,Share}=native;
    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Could not read exported file."));reader.readAsDataURL(blob)});
    const saved=await Filesystem.writeFile({path:name,data,directory:"CACHE"});
-   await Share.share({title:name,text:"Choose Files or another destination to save this Afro Rooster Studio export.",url:saved.uri,dialogTitle:"Save exported file"});
+   await Share.share({title:name,text:"Choose Files or another destination to save this Afro Rooster Studio export.",files:[saved.uri],dialogTitle:"Save exported file"});
    if(status)status.textContent="Export ready. Choose Files in the share menu to save it to Downloads or another folder.";
   }catch(e){if(status)status.textContent="Android could not open the save/share menu: "+(e?.message||"Unknown error")+". Your storyboard remains saved on this device."}
   return;
