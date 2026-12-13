@@ -59,8 +59,8 @@ jobs:
           const gradlePath = "android/app/build.gradle";
           let gradle = fs.readFileSync(gradlePath, "utf8");
           if (!/buildTypes\s*\{/.test(gradle)) throw new Error("Android buildTypes block not found.");
-          if (!/applicationIdSuffix\s+["']\.preview["']/.test(gradle)) {
-            gradle = gradle.replace(/buildTypes\s*\{/, match => match + '\n        debug { applicationIdSuffix ".preview" }');
+          if (!/applicationIdSuffix\s+["']\.preview2["']/.test(gradle)) {
+            gradle = gradle.replace(/buildTypes\s*\{/, match => match + '\n        debug { applicationIdSuffix ".preview2" }');
           }
           fs.writeFileSync(gradlePath, gradle);
           const stringsPath = "android/app/src/main/res/values/strings.xml";
@@ -69,7 +69,7 @@ jobs:
             strings = strings.replace(/(<string\s+name=["']app_name["']>)[^<]*(<\/string>)/, "$1Afro Rooster Studio Preview$2");
             fs.writeFileSync(stringsPath, strings);
           }
-          console.log("Debug APK will install as com.afrorooster.studio.preview; release remains com.afrorooster.studio.");
+          console.log("Debug APK will install as com.afrorooster.studio.preview2; release remains com.afrorooster.studio.");
           NODE
       - name: Sync Capacitor
         run: npx cap sync android
@@ -80,6 +80,13 @@ jobs:
       - name: Build debug APK and release bundle
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Verify the built preview APK package ID
+        working-directory: android
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.afrorooster.studio.preview2'"
       - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
         with:
