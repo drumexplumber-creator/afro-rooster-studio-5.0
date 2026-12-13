@@ -234,7 +234,7 @@ async function deliverStudioFile(filename,blob){
    const native=window.AfroRoosterNative;if(!native?.Filesystem||!native?.Share)throw new Error("Native export plugins are not loaded. Please update the app.");const {Filesystem,Share}=native;
    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Could not read exported file."));reader.readAsDataURL(blob)});
    const saved=await Filesystem.writeFile({path:filename,data,directory:"CACHE"});
-   await Share.share({title:filename,text:"Choose Files or another destination to save this Afro Rooster Studio export.",url:saved.uri,dialogTitle:"Save exported file"});
+   await Share.share({title:filename,text:"Choose Files or another destination to save this Afro Rooster Studio export.",files:[saved.uri],dialogTitle:"Save exported file"});
    toast("Export ready. Choose Files in the share menu to save it to Downloads or another folder.");
    return;
   }catch(error){toast("Android could not open the save/share menu: "+(error?.message||"Unknown error")+". Your studio data remains saved on this device.");return}
