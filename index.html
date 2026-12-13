@@ -349,5 +349,5 @@ $("clearProjects").onclick=async()=>{if(confirm("Delete all saved projects from 
 $("menuToggle").onclick=()=>{const s=$("sidebar");if(innerWidth<=900){s.style.display=s.style.display==="block"?"none":"block";s.style.position="absolute";s.style.zIndex="15";s.style.width="245px";s.style.boxShadow="0 12px 30px #000"}}; 
 renderTools();renderProjects();
 </script>
-<script type="module">if(window.Capacitor?.isNativePlatform?.())await import("./native-bridge.js");</script>\n</body>
+<script type="module">if(window.Capacitor?.isNativePlatform?.())import("./native-bridge.js").catch(error=>console.error("Native export bridge failed to load:",error));</script>\n</body>
 </html>
