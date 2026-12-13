@@ -228,7 +228,20 @@ function voiceInput(targetId){
  rec.onerror=()=>toast("Could not capture voice. Please try again.");
  rec.start();toast("Listening... speak now.");
 }
-function downloadText(filename,text){const blob=new Blob([text],{type:"text/plain"});const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function deliverStudioFile(filename,blob){
+ if(window.Capacitor?.isNativePlatform?.()){
+  try{
+   const Filesystem=window.Capacitor.registerPlugin("Filesystem"),Share=window.Capacitor.registerPlugin("Share");
+   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Could not read exported file."));reader.readAsDataURL(blob)});
+   const saved=await Filesystem.writeFile({path:filename,data,directory:"CACHE"});
+   await Share.share({title:filename,text:"Choose Files or another destination to save this Afro Rooster Studio export.",url:saved.uri,dialogTitle:"Save exported file"});
+   toast("Export ready. Choose Files in the share menu to save it to Downloads or another folder.");
+   return;
+  }catch(error){toast("Android could not open the save/share menu: "+(error?.message||"Unknown error")+". Your studio data remains saved on this device.");return}
+ }
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function downloadText(filename,text){return deliverStudioFile(filename,new Blob([text],{type:"text/plain"}))}
 document.addEventListener("click",e=>{
  const page=e.target.closest("[data-page]");if(page)showPage(page.dataset.page);
  const tool=e.target.closest("[data-tool]");if(tool)chooseTool(tool.dataset.tool);
