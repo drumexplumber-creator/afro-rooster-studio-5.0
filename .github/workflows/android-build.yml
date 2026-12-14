@@ -60,13 +60,11 @@ jobs:
           import fs from "node:fs";
           const gradlePath = "android/app/build.gradle";
           let gradle = fs.readFileSync(gradlePath, "utf8");
-          if (!/buildTypes\s*\{/.test(gradle)) throw new Error("Android buildTypes block not found.");
           const previewSuffix = `.preview${process.env.GITHUB_RUN_NUMBER}`;
-          if (/applicationIdSuffix\s+["'][^"']+["']/.test(gradle)) {
-            gradle = gradle.replace(/applicationIdSuffix\s+["'][^"']+["']/, `applicationIdSuffix "${previewSuffix}"`);
-          } else {
-            gradle = gradle.replace(/buildTypes\s*\{/, match => match + '\n        debug { applicationIdSuffix "' + previewSuffix + '" }');
-          }
+          // Add an explicit second Android DSL configuration block so the debug
+          // variant always receives its own application ID, without changing release.
+          gradle += '\\n\\nandroid {\\n    buildTypes {\\n        debug {\\n            applicationIdSuffix = "' + previewSuffix + '"\\n        }\\n    }\\n}\\n';
+          fs.writeFileSync(gradlePath, gradle);
           const stringsPath = "android/app/src/main/res/values/strings.xml";
           if (fs.existsSync(stringsPath)) {
             let strings = fs.readFileSync(stringsPath, "utf8");
