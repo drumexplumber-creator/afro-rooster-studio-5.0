@@ -1,0 +1,105 @@
+name: Android app build
+# Rebuild Android preview when storyboard player and animatic preview change.
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "characters.html"
+      - "storyboard.html"
+      - "privacy.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**"
+      - ".github/workflows/android-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "characters.html"
+      - "storyboard.html"
+      - "privacy.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate existing studio
+        run: npm run validate:web
+      - name: Prepare Android web assets
+        run: npm run prepare:web
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Apply original Afro Rooster launcher branding
+        run: node scripts/apply-android-branding.mjs
+      - name: Register native Downloads saver
+        run: node scripts/prepare-android-saver.mjs
+      - name: Configure a side-by-side preview APK
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const gradlePath = "android/app/build.gradle";
+          let gradle = fs.readFileSync(gradlePath, "utf8");
+          const previewSuffix = `.preview${process.env.GITHUB_RUN_NUMBER}`;
+          // Add an explicit second Android DSL configuration block so the debug
+          // variant always receives its own application ID, without changing release.
+          gradle += '\n\nandroid {\n    buildTypes {\n        debug {\n            applicationIdSuffix = "' + previewSuffix + '"\n        }\n    }\n}\n';
+          fs.writeFileSync(gradlePath, gradle);
+          const stringsPath = "android/app/src/main/res/values/strings.xml";
+          if (fs.existsSync(stringsPath)) {
+            let strings = fs.readFileSync(stringsPath, "utf8");
+            strings = strings.replace(/(<string\s+name=["']app_name["']>)[^<]*(<\/string>)/, "$1Afro Rooster Studio Preview$2");
+            fs.writeFileSync(stringsPath, strings);
+          }
+          console.log(`Debug APK will install as com.afrorooster.studio${previewSuffix}; release remains com.afrorooster.studio.`);
+          NODE
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Verify permanent application ID and target SDK
+        run: |
+          grep -R 'com.afrorooster.studio' android/app/build.gradle*
+          grep -R 'targetSdkVersion = 36' android/variables.gradle
+      - name: Build debug APK and release bundle
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Verify the built preview APK package ID
+        working-directory: android
+        env:
+          PREVIEW_PACKAGE_ID: com.afrorooster.studio.preview${{ github.run_number }}
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          PACKAGE_LINE="$("$AAPT" dump badging "$APK" | grep -m1 "^package: name=")"
+          echo "Built APK identity: $PACKAGE_LINE"
+          echo "$PACKAGE_LINE" | grep -F "package: name='$PREVIEW_PACKAGE_ID'"
+      - name: Upload Android build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: afro-rooster-studio-android-preview
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
