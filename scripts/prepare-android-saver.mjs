@@ -72,7 +72,7 @@ const mainPath = path.join(packageDir, "MainActivity.java");
 if (!fs.existsSync(mainPath)) throw new Error("Capacitor MainActivity.java was not found.");
 let main = fs.readFileSync(mainPath, "utf8");
 if (!main.includes("StudioFileSaverPlugin.class")) {
-  main = main.replace(/public class MainActivity extends BridgeActivity\\s*\\{\\s*\\}/,
+  main = main.replace(/public class MainActivity extends BridgeActivity\s*\{\s*\}/,
     `public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
