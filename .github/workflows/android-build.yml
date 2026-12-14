@@ -62,10 +62,10 @@ jobs:
           let gradle = fs.readFileSync(gradlePath, "utf8");
           if (!/buildTypes\s*\{/.test(gradle)) throw new Error("Android buildTypes block not found.");
           const previewSuffix = `.preview${process.env.GITHUB_RUN_NUMBER}`;
-          if (/applicationIdSuffix\\s+["'][^"']+["']/.test(gradle)) {
-            gradle = gradle.replace(/applicationIdSuffix\\s+["'][^"']+["']/, `applicationIdSuffix "${previewSuffix}"`);
+          if (/applicationIdSuffix\s+["'][^"']+["']/.test(gradle)) {
+            gradle = gradle.replace(/applicationIdSuffix\s+["'][^"']+["']/, `applicationIdSuffix "${previewSuffix}"`);
           } else {
-            gradle = gradle.replace(/buildTypes\\s*\\{/, match => match + `\\n        debug { applicationIdSuffix "${previewSuffix}" }`);
+            gradle = gradle.replace(/buildTypes\s*\{/, match => match + '\n        debug { applicationIdSuffix "' + previewSuffix + '" }');
           }
           const stringsPath = "android/app/src/main/res/values/strings.xml";
           if (fs.existsSync(stringsPath)) {
@@ -73,7 +73,7 @@ jobs:
             strings = strings.replace(/(<string\s+name=["']app_name["']>)[^<]*(<\/string>)/, "$1Afro Rooster Studio Preview$2");
             fs.writeFileSync(stringsPath, strings);
           }
-          console.log(`Debug APK will install as com.afrorooster.studio${previewSuffix}; release remains com.afrorooster.studio.`);ns com.afrorooster.studio.`);
+          console.log(`Debug APK will install as com.afrorooster.studio${previewSuffix}; release remains com.afrorooster.studio.`);
           NODE
       - name: Sync Capacitor
         run: npx cap sync android
