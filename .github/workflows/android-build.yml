@@ -63,7 +63,7 @@ jobs:
           const previewSuffix = `.preview${process.env.GITHUB_RUN_NUMBER}`;
           // Add an explicit second Android DSL configuration block so the debug
           // variant always receives its own application ID, without changing release.
-          gradle += '\\n\\nandroid {\\n    buildTypes {\\n        debug {\\n            applicationIdSuffix = "' + previewSuffix + '"\\n        }\\n    }\\n}\\n';
+          gradle += '\n\nandroid {\n    buildTypes {\n        debug {\n            applicationIdSuffix = "' + previewSuffix + '"\n        }\n    }\n}\n';
           fs.writeFileSync(gradlePath, gradle);
           const stringsPath = "android/app/src/main/res/values/strings.xml";
           if (fs.existsSync(stringsPath)) {
