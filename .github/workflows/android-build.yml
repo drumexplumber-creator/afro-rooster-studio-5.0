@@ -52,6 +52,8 @@ jobs:
         run: npx cap add android
       - name: Apply original Afro Rooster launcher branding
         run: node scripts/apply-android-branding.mjs
+      - name: Register native Downloads saver
+        run: node scripts/prepare-android-saver.mjs
       - name: Configure a side-by-side preview APK
         run: |
           node --input-type=module <<'NODE'
