@@ -63,12 +63,11 @@ function subtitles(){let cursor=0,index=1;const entries=[];for(const scene of st
 async function deliverStoryboardFile(name,blob,status){
  if(window.Capacitor?.isNativePlatform?.()){
   try{
-   const native=window.AfroRoosterNative;if(!native?.Filesystem||!native?.Share)throw new Error("Native export plugins are not loaded. Please update the app.");const {Filesystem,Share}=native;
-   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Could not read exported file."));reader.readAsDataURL(blob)});
-   const saved=await Filesystem.writeFile({path:name,data,directory:"CACHE"});
-   await Share.share({title:name,text:"Choose Files or another destination to save this Afro Rooster Studio export.",files:[saved.uri],dialogTitle:"Save exported file"});
-   if(status)status.textContent="Export ready. Choose Files in the share menu to save it to Downloads or another folder.";
-  }catch(e){if(status)status.textContent="Android could not open the save/share menu: "+(e?.message||"Unknown error")+". Your storyboard remains saved on this device."}
+   const saver=window.AfroRoosterNative?.StudioFileSaver;
+   if(!saver?.saveToDownloads)throw new Error("Direct Downloads saver is not installed in this preview. Please install the latest preview build.");
+   await saver.saveToDownloads({fileName:name,content:await blob.text(),mimeType:blob.type||"application/octet-stream"});
+   if(status)status.textContent="Saved to your phone's Downloads folder: "+name;
+  }catch(e){if(status)status.textContent="Could not save to Downloads: "+(e?.message||"Unknown error")+". Your storyboard remains saved on this device."}
   return;
  }
  const u=URL.createObjectURL(blob),a=document.createElement("a");try{a.href=u;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);setTimeout(()=>URL.revokeObjectURL(u),60000);if(status)status.textContent="Download requested: "+name+". Check your Downloads folder."}catch(e){a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(status)status.textContent="Download could not start: "+e.message;throw e}
