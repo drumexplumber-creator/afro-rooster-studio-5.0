@@ -1,4 +1,5 @@
 name: Android app build
+# Rebuild Android preview when storyboard player and animatic preview change.
 
 on:
   pull_request:
