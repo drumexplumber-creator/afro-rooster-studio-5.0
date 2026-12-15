@@ -106,7 +106,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: IMAGE_MODEL,
         prompt: `Create a polished cinematic production still for AFRO ROOSTER STUDIO 5.0. Follow this creative direction faithfully: ${prompt}`,
-        size, quality: "medium", output_format: "png", n: 1, safety_identifier: safetyIdentifier,
+        size, quality: "medium", output_format: "png", n: 1,
       }),
     });
     const data = await response.json();
