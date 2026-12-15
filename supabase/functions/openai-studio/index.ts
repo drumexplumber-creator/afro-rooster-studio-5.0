@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const OPENAI_API = "https://api.openai.com/v1";
 const TEXT_MODEL = "gpt-6.3-astra";
-const IMAGE_MODEL = "gpt-image-2.5-flare";
+const IMAGE_MODEL = "gpt-image-2.6-flare";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
