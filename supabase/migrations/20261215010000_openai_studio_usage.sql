@@ -12,7 +12,7 @@ revoke all on table public.openai_studio_requests from anon, authenticated;
 grant all on table public.openai_studio_requests to service_role;
 
 create or replace function public.reserve_openai_studio_request(p_user_id uuid, p_action text)
-returns uuid language plpgsql security definer set search_path = ''
+returns uuid language plpgsql security invoker set search_path = ''
 as $$
 declare v_daily_count integer; v_recent_count integer; v_limit integer; v_id uuid;
 begin
