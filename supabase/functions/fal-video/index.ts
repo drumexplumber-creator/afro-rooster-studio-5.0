@@ -28,27 +28,27 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
 
-  const authHeader = req.headers.get("Authorization") ?? "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  if (!token || !supabaseUrl || !publishableKey) {
-    return json({ error: "A valid signed-in Studio account is required." }, 401);
-  }
-
-  // Verify the bearer token with Supabase Auth. Gateway JWT validation alone
-  // is not sufficient to distinguish a real user session from a public key.
-  const identity = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
-  });
-  if (!identity.ok) return json({ error: "Please sign in to use AI video generation." }, 401);
-  const verifiedUser = await identity.json();
-  if (!verifiedUser?.id) return json({ error: "A signed-in user account is required." }, 401);
-
-  const falKey = Deno.env.get("FAL_API_KEY");
-  if (!falKey) return json({ error: "Server configuration is missing FAL_API_KEY." }, 500);
-
   try {
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    if (!token || !supabaseUrl || !publishableKey) {
+      return json({ error: "A valid signed-in Studio account is required." }, 401);
+    }
+
+    // Verify the bearer token with Supabase Auth. Gateway JWT validation alone
+    // is not sufficient to distinguish a real user session from a public key.
+    const identity = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
+    });
+    if (!identity.ok) return json({ error: "Please sign in to use AI video generation." }, 401);
+    const verifiedUser = await identity.json();
+    if (!verifiedUser?.id) return json({ error: "A signed-in user account is required." }, 401);
+
+    const falKey = Deno.env.get("FAL_API_KEY");
+    if (!falKey) return json({ error: "Server configuration is missing FAL_API_KEY." }, 500);
+
     const body = await req.json();
     const action = body?.action;
 
