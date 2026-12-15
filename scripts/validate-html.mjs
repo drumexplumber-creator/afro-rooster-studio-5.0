@@ -1,5 +1,7 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 
 const htmlFiles = ["index.html", "storyboard.html", "characters.html"];
 let failed = false;
@@ -10,10 +12,25 @@ for (const file of htmlFiles) {
     continue;
   }
   const html = fs.readFileSync(file, "utf8");
-  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const scripts = [...html.matchAll(/<script(?:\s([^>]*))?>([\s\S]*?)<\/script>/gi)];
   for (let i = 0; i < scripts.length; i++) {
+    const attributes = scripts[i][1] || "";
+    const source = scripts[i][2] || "";
+    const isModule = /(?:^|\s)type\s*=\s*["']module["']/i.test(attributes);
     try {
-      new Function(scripts[i][1]);
+      if (isModule) {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ars-module-check-"));
+        const tempFile = path.join(dir, "inline-script.mjs");
+        try {
+          fs.writeFileSync(tempFile, source, "utf8");
+          const check = spawnSync(process.execPath, ["--check", tempFile], { encoding: "utf8" });
+          if (check.status !== 0) throw new Error((check.stderr || check.stdout || "Node module syntax check failed").trim());
+        } finally {
+          fs.rmSync(dir, { recursive: true, force: true });
+        }
+      } else {
+        new Function(source);
+      }
     } catch (error) {
       console.error(file + " inline script " + (i + 1) + ":", error.message);
       failed = true;
