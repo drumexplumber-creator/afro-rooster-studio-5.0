@@ -442,14 +442,14 @@ byId("arsGenerateVideo").addEventListener("click",async()=>{
   try{
     videoStatus.textContent="Submitting your video request…";
     const submitted=await invokeFal({action:"submit",prompt,aspect_ratio:byId("arsAspect").value,resolution:byId("arsResolution").value,duration:Number(byId("arsDuration").value)});
-    if(!submitted?.status_url||!submitted?.response_url)throw new Error("The video service did not return valid queue links.");
+    if(!submitted?.request_id)throw new Error("The video service did not return a valid request ID.");
     videoStatus.textContent="Request accepted. Waiting for the video service…";
     let finished=false;
     for(let attempt=0;attempt<90;attempt++){
       await wait(4000);
-      const state=await invokeFal({action:"status",status_url:submitted.status_url});
+      const state=await invokeFal({action:"status",request_id:submitted.request_id});
       if(state.status==="COMPLETED"){
-        const result=await invokeFal({action:"result",response_url:submitted.response_url});
+        const result=await invokeFal({action:"result",request_id:submitted.request_id});
         if(!result.video?.url)throw new Error("The service completed but did not return a video URL.");
         const video=document.createElement("video");
         video.controls=true;video.playsInline=true;video.src=result.video.url;video.style.maxWidth="100%";video.style.maxHeight="340px";
