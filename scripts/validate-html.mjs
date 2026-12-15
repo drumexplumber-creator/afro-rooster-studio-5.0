@@ -12,11 +12,11 @@ for (const file of htmlFiles) {
     continue;
   }
   const html = fs.readFileSync(file, "utf8");
-  const scripts = [...html.matchAll(/<script(?:\\s([^>]*))?>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...html.matchAll(/<script(?:\s([^>]*))?>([\s\S]*?)<\/script>/gi)];
   for (let i = 0; i < scripts.length; i++) {
     const attributes = scripts[i][1] || "";
     const source = scripts[i][2] || "";
-    const isModule = /(?:^|\\s)type\\s*=\\s*["']module["']/i.test(attributes);
+    const isModule = /(?:^|\s)type\s*=\s*["']module["']/i.test(attributes);
     try {
       if (isModule) {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ars-module-check-"));
